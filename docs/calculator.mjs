@@ -1,3 +1,5 @@
+import { messages } from "./i18n.mjs";
+
 const DAY = 86_400_000;
 const creditMonths = new Map([
   ["monthly", 1],
@@ -72,20 +74,20 @@ function maturityBalance(start, end, duration, deposit, rate, method) {
   return balance + accrued;
 }
 
-export function calculateAccount({ startDate, endDate, contribution, rate, compounding }) {
+export function calculateAccount({ startDate, endDate, contribution, rate, compounding }, errorText = messages.en.errors) {
   const errors = {};
   const start = calendarDate(startDate);
   const end = calendarDate(endDate);
   const deposit = parseWon(contribution);
   const percent = rate.trim() === "" ? NaN : Number(rate);
 
-  if (!start) errors.startDate = "Enter a valid start date.";
-  if (!end) errors.endDate = "Enter a valid end date.";
-  if (start && end && end <= start) errors.endDate = "Choose a date after the start date.";
-  if (deposit === null) errors.contribution = "Enter a whole-won amount of zero or more.";
-  if (!Number.isFinite(percent) || percent < 0) errors.rate = "Enter a rate of zero or more.";
+  if (!start) errors.startDate = errorText.startDate;
+  if (!end) errors.endDate = errorText.endDate;
+  if (start && end && end <= start) errors.endDate = errorText.dateOrder;
+  if (deposit === null) errors.contribution = errorText.contribution;
+  if (!Number.isFinite(percent) || percent < 0) errors.rate = errorText.rate;
   if (compounding !== "simple" && compounding !== "daily" && !creditMonths.has(compounding)) {
-    errors.compounding = "Choose an interest method.";
+    errors.compounding = errorText.compounding;
   }
 
   const duration = start && end && end > start ? accountDuration(start, end) : null;
@@ -93,7 +95,7 @@ export function calculateAccount({ startDate, endDate, contribution, rate, compo
   if (Object.keys(errors).length === 0) {
     const value = maturityBalance(start, end, duration, deposit, percent / 100, compounding);
     if (Number.isFinite(value) && value <= Number.MAX_SAFE_INTEGER) total = value;
-    else errors.total = "This estimate is too large to display in whole won.";
+    else errors.total = errorText.total;
   }
   return { duration, total, errors };
 }

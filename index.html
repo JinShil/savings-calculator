@@ -4,9 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="refresh" content="0; url=./docs/">
-  <title>Savings calculator</title>
+  <title data-i18n="title">Savings calculator</title>
+  <script type="module" blocking="render">
+    import { browserLanguage, localizeDocument } from "./docs/i18n.mjs";
+    localizeDocument(document, browserLanguage(navigator));
+  </script>
 </head>
 <body>
-  <p><a href="./docs/">Open the savings calculator</a></p>
+  <p><a href="./docs/" data-i18n="openCalculator">Open the savings calculator</a></p>
+  <noscript><p lang="ko"><a href="./docs/">적금 계산기 열기</a></p></noscript>
 </body>
 </html>

@@ -1,4 +1,5 @@
 import { calculateAccount, parseWon } from "./calculator.mjs";
+import { browserLanguage, durationFormatter, localizeDocument, messages } from "./i18n.mjs";
 
 const rows = document.querySelector("#account-rows");
 const template = document.querySelector("#account-template");
@@ -6,28 +7,29 @@ const emptyState = document.querySelector("#empty-state");
 const addButton = document.querySelector("#add-account");
 const storageStatus = document.querySelector("#storage-status");
 const storageKey = "savings-calculator.accounts.v1";
-const savedMessage = storageStatus.textContent;
-const temporaryMessage = "Browser storage is unavailable. Changes last for this visit.";
 const won = new Intl.NumberFormat("ko-KR", { style: "currency", currency: "KRW" });
 const wholeNumber = new Intl.NumberFormat("ko-KR");
-const labels = {
-  startDate: "Start date",
-  endDate: "End date",
-  contribution: "Monthly contribution in won",
-  rate: "Annual interest rate in percent",
-  compounding: "Compounding",
-};
+const fieldLabels = { contribution: "contributionLabel", rate: "rateLabel" };
+let copy;
+let formatDuration;
+let storageState = "saved";
 
 function readAccount(row) {
   return Object.fromEntries(Array.from(row.querySelectorAll("[name]"), field => [field.name, field.value]));
 }
 
+function showStorageState(state) {
+  storageState = state;
+  const message = copy[state];
+  if (storageStatus.textContent !== message) storageStatus.textContent = message;
+}
+
 function saveAccounts() {
   try {
     localStorage.setItem(storageKey, JSON.stringify(Array.from(rows.rows, readAccount)));
-    if (storageStatus.textContent !== savedMessage) storageStatus.textContent = savedMessage;
+    showStorageState("saved");
   } catch {
-    if (storageStatus.textContent !== temporaryMessage) storageStatus.textContent = temporaryMessage;
+    showStorageState("temporary");
   }
 }
 
@@ -36,18 +38,9 @@ function loadAccounts() {
     const saved = JSON.parse(localStorage.getItem(storageKey));
     if (Array.isArray(saved)) return saved;
   } catch (error) {
-    storageStatus.textContent = error instanceof SyntaxError
-      ? "Saved rows could not be read. Add your account details again."
-      : temporaryMessage;
+    showStorageState(error instanceof SyntaxError ? "unreadable" : "temporary");
   }
   return [{}];
-}
-
-function formatDuration({ months, days }) {
-  const parts = [];
-  if (months) parts.push(months + (months === 1 ? " month" : " months"));
-  if (days) parts.push(days + (days === 1 ? " day" : " days"));
-  return parts.join(", ");
 }
 
 function formatContribution(field) {
@@ -56,17 +49,18 @@ function formatContribution(field) {
 }
 
 function labelRow(row, index) {
-  const account = "account " + (index + 1);
+  const number = index + 1;
   for (const field of row.querySelectorAll("[name]")) {
     const feedback = field.closest("td").querySelector(".field-error");
-    feedback.id = field.name + "-error-" + (index + 1);
-    field.setAttribute("aria-label", labels[field.name] + ", " + account);
+    feedback.id = field.name + "-error-" + number;
+    const label = copy[fieldLabels[field.name] || field.name];
+    field.setAttribute("aria-label", copy.fieldLabel(label, number));
     field.setAttribute("aria-describedby", feedback.id);
   }
-  row.querySelector("output").setAttribute("aria-label", "Total at maturity, " + account);
+  row.querySelector("output").setAttribute("aria-label", copy.fieldLabel(copy.total, number));
   const remove = row.querySelector(".remove-account");
-  remove.setAttribute("aria-label", "Remove " + account);
-  remove.title = "Remove " + account;
+  remove.title = copy.removeAccount(number);
+  remove.setAttribute("aria-label", remove.title);
 }
 
 function showFeedback(element, message) {
@@ -75,7 +69,7 @@ function showFeedback(element, message) {
 }
 
 function updateRow(row) {
-  const { duration, total, errors } = calculateAccount(readAccount(row));
+  const { duration, total, errors } = calculateAccount(readAccount(row), copy.errors);
   row.querySelector('[data-result="duration"]').textContent = duration ? formatDuration(duration) : "—";
   const payout = row.querySelector("output");
   const formatted = total === null ? "—" : won.format(total);
@@ -83,8 +77,10 @@ function updateRow(row) {
   showFeedback(row.querySelector('[data-result="error"]'), errors.total);
 
   for (const field of row.querySelectorAll("[name]")) {
+    const error = errors[field.name] || "";
+    field.setCustomValidity(error);
     const show = field.value !== "" || field.validity.badInput || field.dataset.visited;
-    const message = show ? errors[field.name] : "";
+    const message = show ? error : "";
     if (message) field.setAttribute("aria-invalid", "true");
     else field.removeAttribute("aria-invalid");
     showFeedback(field.closest("td").querySelector(".field-error"), message);
@@ -143,6 +139,21 @@ rows.addEventListener("focusout", ({ target }) => {
   updateRow(target.closest("tr"));
 });
 
+function applyBrowserLanguage() {
+  const language = browserLanguage(navigator);
+  if (copy === messages[language]) return;
+  copy = messages[language];
+  formatDuration = durationFormatter(language);
+  localizeDocument(document, language);
+  showStorageState(storageState);
+  Array.from(rows.rows).forEach((row, index) => {
+    labelRow(row, index);
+    updateRow(row);
+  });
+}
+
+applyBrowserLanguage();
+window.addEventListener("languagechange", applyBrowserLanguage);
 const saved = loadAccounts();
 saved.forEach(appendAccount);
 emptyState.hidden = rows.rows.length > 0;
