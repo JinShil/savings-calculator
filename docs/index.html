@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123e3c">
+  <meta name="description" content="Estimate the maturity payout of savings accounts with monthly deposits in Korean won.">
+  <title>Savings calculator</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="container">
+      <div class="title-line">
+        <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <h1>Savings calculator</h1>
+      </div>
+      <p>Estimate what your monthly deposits will be worth at maturity, in Korean won.</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="accounts" aria-labelledby="accounts-title">
+      <div class="section-heading">
+        <h2 id="accounts-title">Your accounts</h2>
+        <button id="add-account" type="button"><span aria-hidden="true">+</span> Add account</button>
+      </div>
+      <noscript><p class="notice">Enable JavaScript to enter accounts and calculate payouts.</p></noscript>
+      <div class="table-scroll" role="region" aria-label="Savings account table" tabindex="0">
+        <table>
+          <caption class="sr-only">Savings account inputs and estimated maturity payouts in Korean won</caption>
+          <colgroup>
+            <col class="date-col"><col class="date-col"><col class="duration-col">
+            <col class="deposit-col"><col class="rate-col"><col class="method-col"><col class="total-col">
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col">Start date</th>
+              <th scope="col">End date</th>
+              <th scope="col">Duration</th>
+              <th scope="col">Monthly contribution</th>
+              <th scope="col">Annual interest rate</th>
+              <th scope="col">Compounding</th>
+              <th scope="col">Total at maturity</th>
+            </tr>
+          </thead>
+          <tbody id="account-rows"></tbody>
+          <tbody id="empty-state" hidden>
+            <tr><td colspan="7">No accounts yet. Add an account to start an estimate.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-notes">
+        <span id="storage-status" role="status">Rows are saved in this browser.</span>
+        <span>Estimates are before taxes and fees.</span>
+      </div>
+    </section>
+
+    <details class="guide">
+      <summary>How interest is calculated</summary>
+      <dl>
+        <dt>Monthly deposits</dt>
+        <dd>The first deposit is made on the start date. Each later deposit falls on the same day of the month, or its last day if the month is shorter. Deposits stop before the end date.</dd>
+        <dt>Simple and daily interest</dt>
+        <dd>Both use the annual rate divided by 365 for each calendar day. Simple interest is paid at maturity. Daily compounding adds each day’s interest to the balance for the next day.</dd>
+        <dt>Other compounding periods</dt>
+        <dd>The annual rate is divided into 12 monthly, 4 quarterly, 2 semiannual, or 1 annual credit period. Credit dates count from account opening. Each deposit earns interest for the fraction of the period it is held.</dd>
+        <dt>Maturity payout</dt>
+        <dd>The estimate includes deposits and interest earned up to the end date, including a partial final period. Only the displayed payout is rounded to whole won.</dd>
+      </dl>
+    </details>
+  </main>
+
+  <template id="account-template">
+    <tr>
+      <td>
+        <input name="startDate" type="date" min="0001-01-01" max="9999-12-31" required>
+        <small class="field-error" hidden></small>
+      </td>
+      <td>
+        <input name="endDate" type="date" min="0001-01-01" max="9999-12-31" required>
+        <small class="field-error" hidden></small>
+      </td>
+      <td><span class="duration result" data-result="duration">—</span></td>
+      <td>
+        <div class="unit-field">
+          <span aria-hidden="true">₩</span>
+          <input name="contribution" type="text" inputmode="numeric" autocomplete="off" placeholder="0" required>
+        </div>
+        <small class="field-error" hidden></small>
+      </td>
+      <td>
+        <div class="unit-field">
+          <input name="rate" type="number" inputmode="decimal" min="0" step="any" placeholder="0" required>
+          <span aria-hidden="true">%</span>
+        </div>
+        <small class="field-error" hidden></small>
+      </td>
+      <td>
+        <div class="select-field">
+          <select name="compounding">
+            <option value="simple">Simple</option>
+            <option value="daily">Daily</option>
+            <option value="monthly" selected>Monthly</option>
+            <option value="quarterly">Quarterly</option>
+            <option value="semiannual">Semiannual</option>
+            <option value="annual">Annual</option>
+          </select>
+        </div>
+        <small class="field-error" hidden></small>
+      </td>
+      <td>
+        <div class="payout">
+          <output class="result" data-result="total">—</output>
+          <button class="remove-account" type="button"><span aria-hidden="true">×</span></button>
+        </div>
+        <small class="field-error" data-result="error" hidden></small>
+      </td>
+    </tr>
+  </template>
+</body>
+</html>
