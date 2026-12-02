@@ -22,14 +22,20 @@ test("three opening-day deposits earn monthly or quarterly interest", () => {
   const result = estimate();
   assert.deepEqual(result.duration, { months: 3, days: 0 });
   assert.deepEqual(result.errors, {});
+  assert.equal(result.totalContribution, 300000);
+  closeTo(result.totalInterest, 6040.1);
   closeTo(result.total, 306040.1);
   closeTo(estimate({ compounding: "quarterly" }).total, 306000);
-  assert.equal(estimate({ rate: "0" }).total, 300000);
+  const noInterest = estimate({ rate: "0" });
+  assert.equal(noInterest.totalInterest, 0);
+  assert.equal(noInterest.total, noInterest.totalContribution);
 });
 
 test("maturity includes the unfinished credit period", () => {
   const result = estimate({ startDate: "2026-04-01", endDate: "2026-04-16" });
   assert.deepEqual(result.duration, { months: 0, days: 15 });
+  assert.equal(result.totalContribution, 100000);
+  closeTo(result.totalInterest, 500);
   closeTo(result.total, 100500);
   // April and May deposits are held 45 and 15 days of a 91-day quarter.
   closeTo(estimate({ startDate: "2026-04-01", endDate: "2026-05-16", compounding: "quarterly" }).total,
@@ -48,6 +54,9 @@ test("two years of deposits, including a leap day, under each interest method", 
   };
   for (const [compounding, expected] of Object.entries(balances)) {
     const result = estimate({ startDate: "2024-01-01", endDate: "2026-01-01", compounding });
+    assert.equal(result.totalContribution, 2400000);
+    closeTo(result.totalInterest, expected - 2400000);
+    assert.equal(result.totalContribution + Math.round(result.totalInterest), Math.round(result.total));
     closeTo(result.total, expected);
   }
 });
@@ -57,12 +66,14 @@ test("month-end deposits return to the opening day after February", () => {
     const startDate = year + "-01-31";
     const february = estimate({ startDate, endDate: year + "-02-" + februaryEnd });
     assert.deepEqual(february.duration, { months: 1, days: 0 });
+    assert.equal(february.totalContribution, 100000);
     closeTo(february.total, 101000);
     const march = estimate({ startDate, endDate: year + "-03-30", rate: "0" });
     assert.deepEqual(march.duration, { months: 1, days: 30 });
     assert.equal(march.total, 200000);
     const april = estimate({ startDate, endDate: year + "-04-01", rate: "0" });
     assert.deepEqual(april.duration, { months: 2, days: 1 });
+    assert.equal(april.totalContribution, 300000);
     assert.equal(april.total, 300000);
   }
 });
@@ -74,6 +85,8 @@ test("dates are complete calendar dates and maturity follows opening", () => {
   ]) {
     const result = estimate({ [field]: value });
     assert.equal(result.duration, null);
+    assert.equal(result.totalContribution, null);
+    assert.equal(result.totalInterest, null);
     assert.equal(result.total, null);
     assert.ok(result.errors[field]);
   }
@@ -86,15 +99,29 @@ test("incomplete or invalid amounts leave the valid duration available", () => {
   ]) {
     const result = estimate({ [field]: value });
     assert.deepEqual(result.duration, { months: 3, days: 0 });
+    assert.equal(result.totalContribution, field === "contribution" ? null : 300000);
+    assert.equal(result.totalInterest, null);
     assert.equal(result.total, null);
     assert.ok(result.errors[field]);
   }
-  assert.equal(estimate({ contribution: "0" }).total, 0);
+  const zero = estimate({ contribution: "0" });
+  assert.equal(zero.totalContribution, 0);
+  assert.equal(zero.totalInterest, 0);
+  assert.equal(zero.total, 0);
 });
 
 test("fractional won carry forward and unrepresentable totals have a field message", () => {
-  closeTo(estimate({ contribution: "1" }).total, 3.060401);
+  const small = estimate({ contribution: "1" });
+  closeTo(small.total, 3.060401);
+  closeTo(small.totalInterest, 0.060401);
   const result = estimate({ contribution: "9007199254740991", rate: "0" });
+  assert.equal(result.totalContribution, null);
+  assert.equal(result.totalInterest, null);
   assert.equal(result.total, null);
   assert.ok(result.errors.total);
+  const highRate = estimate({ rate: "1e200" });
+  assert.equal(highRate.totalContribution, 300000);
+  assert.equal(highRate.totalInterest, null);
+  assert.equal(highRate.total, null);
+  assert.ok(highRate.errors.total);
 });

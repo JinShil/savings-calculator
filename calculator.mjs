@@ -37,10 +37,7 @@ function accountDuration(start, end) {
   return { months, days: (end - anniversary(start, months)) / DAY };
 }
 
-function maturityBalance(start, end, duration, deposit, rate, method) {
-  const deposits = duration.months + (duration.days > 0 ? 1 : 0);
-  if (rate === 0 || deposit === 0) return deposit * deposits;
-
+function maturityBalance(start, end, depositCount, deposit, rate, method) {
   const monthsPerCredit = creditMonths.get(method);
   let creditStart = start;
   let creditEnd = monthsPerCredit ? anniversary(start, monthsPerCredit) : null;
@@ -48,7 +45,7 @@ function maturityBalance(start, end, duration, deposit, rate, method) {
   let accrued = 0;
   let from = start;
 
-  for (let month = 1; month <= deposits; month += 1) {
+  for (let month = 1; month <= depositCount; month += 1) {
     balance += deposit;
     const nextDeposit = anniversary(start, month);
     const until = nextDeposit < end ? nextDeposit : end;
@@ -91,11 +88,24 @@ export function calculateAccount({ startDate, endDate, contribution, rate, compo
   }
 
   const duration = start && end && end > start ? accountDuration(start, end) : null;
-  let total = null;
-  if (Object.keys(errors).length === 0) {
-    const value = maturityBalance(start, end, duration, deposit, percent / 100, compounding);
-    if (Number.isFinite(value) && value <= Number.MAX_SAFE_INTEGER) total = value;
-    else errors.total = errorText.total;
+  const result = { duration, totalContribution: null, totalInterest: null, total: null, errors };
+  if (!duration || deposit === null) return result;
+
+  // Deposits include the opening date and stop before maturity.
+  const depositCount = duration.months + (duration.days > 0 ? 1 : 0);
+  const principal = deposit * depositCount;
+  if (Number.isSafeInteger(principal)) result.totalContribution = principal;
+  else errors.total = errorText.total;
+  if (Object.keys(errors).length) return result;
+
+  const balance = percent === 0 || deposit === 0
+    ? principal
+    : maturityBalance(start, end, depositCount, deposit, percent / 100, compounding);
+  if (Number.isFinite(balance) && balance <= Number.MAX_SAFE_INTEGER) {
+    result.total = balance;
+    result.totalInterest = balance - principal;
+  } else {
+    errors.total = errorText.total;
   }
-  return { duration, total, errors };
+  return result;
 }

@@ -87,7 +87,9 @@ function labelRow(row, index) {
     field.setAttribute("aria-label", copy.fieldLabel(label, number));
     field.setAttribute("aria-describedby", feedback.id);
   }
-  row.querySelector("output").setAttribute("aria-label", copy.fieldLabel(copy.total, number));
+  for (const output of row.querySelectorAll("output[data-result]")) {
+    output.setAttribute("aria-label", copy.fieldLabel(copy[output.dataset.result], number));
+  }
   const remove = row.querySelector(".remove-account");
   remove.title = copy.removeAccount(number);
   remove.setAttribute("aria-label", remove.title);
@@ -99,11 +101,14 @@ function showFeedback(element, message) {
 }
 
 function updateRow(row) {
-  const { duration, total, errors } = calculateAccount(readAccount(row), copy.errors);
+  const result = calculateAccount(readAccount(row), copy.errors);
+  const { duration, errors } = result;
   row.querySelector('[data-result="duration"]').textContent = duration ? formatDuration(duration) : "—";
-  const payout = row.querySelector("output");
-  const formatted = total === null ? "—" : won.format(total);
-  if (payout.textContent !== formatted) payout.textContent = formatted;
+  for (const output of row.querySelectorAll("output[data-result]")) {
+    const value = result[output.dataset.result];
+    const formatted = value === null ? "—" : won.format(value);
+    if (output.textContent !== formatted) output.textContent = formatted;
+  }
   showFeedback(row.querySelector('[data-result="error"]'), errors.total);
 
   for (const field of row.querySelectorAll("[name]")) {

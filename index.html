@@ -84,7 +84,8 @@
         <caption class="sr-only" data-i18n="caption">Savings account inputs and estimated maturity payouts in Korean won</caption>
         <colgroup>
           <col class="date-col"><col class="date-col"><col class="duration-col">
-          <col class="deposit-col"><col class="rate-col"><col class="method-col"><col class="total-col">
+          <col class="deposit-col"><col class="rate-col"><col class="method-col">
+          <col class="component-col" span="2"><col class="total-col">
         </colgroup>
         <thead role="rowgroup">
           <tr role="row">
@@ -94,12 +95,14 @@
             <th scope="col" data-i18n="contribution">Monthly deposit</th>
             <th scope="col" data-i18n="rate">Annual rate</th>
             <th scope="col" data-i18n="compounding">Compounding</th>
+            <th scope="col" class="component-cell" data-i18n="totalContribution">Total contribution</th>
+            <th scope="col" class="component-cell" data-i18n="totalInterest">Total interest yield</th>
             <th scope="col" data-i18n="total">Total at maturity</th>
           </tr>
         </thead>
         <tbody id="account-rows" role="rowgroup"></tbody>
         <tbody id="empty-state" role="rowgroup" hidden>
-          <tr role="row"><td role="cell" colspan="7" data-i18n="empty">No accounts yet. Add an account to start an estimate.</td></tr>
+          <tr role="row"><td role="cell" colspan="9" data-i18n="empty">No accounts yet. Add an account to start an estimate.</td></tr>
         </tbody>
       </table>
       <p id="storage-status" class="notice" role="status"></p>
@@ -122,7 +125,7 @@
         </div>
         <div>
           <dt data-i18n="maturityHeading">Maturity payout</dt>
-          <dd data-i18n="maturityHelp">The estimate includes deposits and interest earned up to the end date, including a partial final period. Only the displayed payout is rounded to whole won.</dd>
+          <dd data-i18n="maturityHelp">The estimate includes deposits and interest earned up to the end date, including a partial final period. Total interest and the maturity payout are rounded to whole won for display.</dd>
         </div>
       </dl>
     </details>
@@ -183,6 +186,14 @@
           </span>
         </label>
         <small class="field-error" hidden></small>
+      </td>
+      <td role="cell" class="component-cell">
+        <span class="cell-label" aria-hidden="true" data-i18n="totalContribution">Total contribution</span>
+        <output class="result component" data-result="totalContribution" aria-live="off">—</output>
+      </td>
+      <td role="cell" class="component-cell">
+        <span class="cell-label" aria-hidden="true" data-i18n="totalInterest">Total interest yield</span>
+        <output class="result component" data-result="totalInterest" aria-live="off">—</output>
       </td>
       <td role="cell" class="payout-cell">
         <span class="cell-label" aria-hidden="true" data-i18n="total">Total at maturity</span>
