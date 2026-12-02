@@ -22,7 +22,7 @@ function readAccount(row) {
 
 function showStorageState(state) {
   storageState = state;
-  const message = copy[state];
+  const message = state === "saved" ? "" : copy[state];
   if (storageStatus.textContent !== message) storageStatus.textContent = message;
 }
 
