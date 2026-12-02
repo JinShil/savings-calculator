@@ -1,4 +1,4 @@
-import { calculateAccount, parseWon } from "./calculator.mjs";
+import { calculateAccount, parseWon, summarizeMonths } from "./calculator.mjs";
 import { browserLanguage, durationFormatter, localizeDocument, messages } from "./i18n.mjs";
 
 const rows = document.querySelector("#account-rows");
@@ -6,15 +6,30 @@ const template = document.querySelector("#account-template");
 const emptyState = document.querySelector("#empty-state");
 const addButton = document.querySelector("#add-account");
 const storageStatus = document.querySelector("#storage-status");
+const breakdownEmpty = document.querySelector("#breakdown-empty");
+const breakdownScroll = document.querySelector("#breakdown-scroll");
+const breakdownRows = document.querySelector("#breakdown-rows");
+const breakdownContribution = document.querySelector("#breakdown-contribution");
+const breakdownInterest = document.querySelector("#breakdown-interest");
+const breakdownPages = document.querySelector("#breakdown-pages");
+const breakdownPageLabel = document.querySelector("#breakdown-page");
+const breakdownPrevious = document.querySelector("#breakdown-previous");
+const breakdownNext = document.querySelector("#breakdown-next");
 const storageKey = "savings-calculator.accounts.v1";
 const committedAccounts = new WeakMap();
+const estimates = new WeakMap();
 const won = new Intl.NumberFormat("ko-KR", { style: "currency", currency: "KRW" });
 const wholeNumber = new Intl.NumberFormat("ko-KR");
 const fieldLabels = { contribution: "contributionLabel", rate: "rateLabel" };
+const monthsPerPage = 120;
 let copy;
 let formatDuration;
+let formatMonth;
 let storageState = "saved";
 let edit = null;
+let breakdown;
+let breakdownPage = 0;
+let breakdownQueued = false;
 
 function readAccount(row) {
   return Object.fromEntries(Array.from(row.querySelectorAll("[name]"), field => [field.name, field.value]));
@@ -100,8 +115,65 @@ function showFeedback(element, message) {
   element.hidden = !message;
 }
 
+function renderBreakdown() {
+  const { months, firstMonth, lastMonth, totalContribution, totalInterest } = breakdown;
+  const paginated = lastMonth - firstMonth >= monthsPerPage;
+  breakdownEmpty.hidden = months.size > 0;
+  breakdownScroll.hidden = months.size === 0;
+  breakdownScroll.classList.toggle("paginated", paginated);
+  breakdownScroll.tabIndex = paginated ? 0 : -1;
+  breakdownPages.hidden = !paginated;
+  if (!months.size) {
+    breakdownRows.replaceChildren();
+    return;
+  }
+
+  const from = firstMonth + breakdownPage * monthsPerPage;
+  const through = Math.min(lastMonth, from + monthsPerPage - 1);
+  const fragment = document.createDocumentFragment();
+  const date = new Date(0);
+  for (let month = from; month <= through; month += 1) {
+    date.setUTCFullYear(Math.floor(month / 12), month % 12, 1);
+    const values = months.get(month);
+    const row = document.createElement("tr");
+    const heading = document.createElement("th");
+    heading.scope = "row";
+    heading.textContent = formatMonth.format(date);
+    row.append(heading);
+    row.insertCell().textContent = won.format(values?.contribution ?? 0n);
+    row.insertCell().textContent = won.format(values?.interest ?? 0n);
+    fragment.append(row);
+  }
+  breakdownRows.replaceChildren(fragment);
+  breakdownContribution.textContent = won.format(totalContribution);
+  breakdownInterest.textContent = won.format(totalInterest);
+  if (paginated) {
+    breakdownPrevious.disabled = from === firstMonth;
+    breakdownNext.disabled = through === lastMonth;
+    breakdownPageLabel.textContent = breakdownRows.firstElementChild.cells[0].textContent
+      + " – " + breakdownRows.lastElementChild.cells[0].textContent;
+  }
+}
+
+function queueBreakdown() {
+  if (breakdownQueued) return;
+  breakdownQueued = true;
+  queueMicrotask(() => {
+    breakdownQueued = false;
+    const updated = summarizeMonths(Array.from(rows.rows, row => estimates.get(row)));
+    if (updated.firstMonth !== breakdown?.firstMonth || updated.lastMonth !== breakdown?.lastMonth) {
+      breakdownPage = 0;
+      breakdownScroll.scrollTop = 0;
+    }
+    breakdown = updated;
+    renderBreakdown();
+  });
+}
+
 function updateRow(row) {
   const result = calculateAccount(readAccount(row), copy.errors);
+  estimates.set(row, result);
+  queueBreakdown();
   const { duration, errors } = result;
   row.querySelector('[data-result="duration"]').textContent = duration ? formatDuration(duration) : "—";
   for (const output of row.querySelectorAll("output[data-result]")) {
@@ -142,11 +214,11 @@ function appendAccount(saved = {}) {
 // Blurring a field can expand its error text and move the control being pressed.
 // Transfer focus on click so the pointer can finish activating the same control.
 document.addEventListener("pointerdown", event => {
-  if (edit && event.button === 0 && event.target.closest("button, summary")) event.preventDefault();
+  if (edit && event.button === 0 && event.target.closest("button")) event.preventDefault();
 });
 
 document.addEventListener("click", event => {
-  if (edit) event.target.closest("button, summary")?.focus({ preventScroll: true });
+  if (edit) event.target.closest("button")?.focus({ preventScroll: true });
 }, true);
 
 addButton.addEventListener("click", () => {
@@ -161,6 +233,7 @@ rows.addEventListener("click", event => {
   const next = row.nextElementSibling || row.previousElementSibling;
   row.remove();
   Array.from(rows.rows).forEach(labelRow);
+  queueBreakdown();
   emptyState.hidden = rows.rows.length > 0;
   (next?.querySelector("input") || addButton).focus();
   saveAccounts();
@@ -205,17 +278,30 @@ window.addEventListener("pagehide", () => {
   }
 });
 
+breakdownPrevious.addEventListener("click", () => {
+  breakdownPage -= 1;
+  breakdownScroll.scrollTop = 0;
+  renderBreakdown();
+});
+breakdownNext.addEventListener("click", () => {
+  breakdownPage += 1;
+  breakdownScroll.scrollTop = 0;
+  renderBreakdown();
+});
+
 function applyBrowserLanguage() {
   const language = browserLanguage(navigator);
   if (copy === messages[language]) return;
   copy = messages[language];
   formatDuration = durationFormatter(language);
+  formatMonth = new Intl.DateTimeFormat(language, { year: "numeric", month: "short", timeZone: "UTC" });
   localizeDocument(document, language);
   showStorageState(storageState);
   Array.from(rows.rows).forEach((row, index) => {
     labelRow(row, index);
     updateRow(row);
   });
+  queueBreakdown();
 }
 
 applyBrowserLanguage();

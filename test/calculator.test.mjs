@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateAccount } from "../calculator.mjs";
+import { calculateAccount, summarizeMonths } from "../calculator.mjs";
 
 const example = {
   startDate: "2026-01-01",
@@ -76,6 +76,37 @@ test("month-end deposits return to the opening day after February", () => {
     assert.equal(april.totalContribution, 300000);
     assert.equal(april.total, 300000);
   }
+});
+
+test("the breakdown splits earned interest at calendar boundaries, including a leap month", () => {
+  const result = estimate({ startDate: "2024-01-31", endDate: "2024-03-30" });
+  const january = 2024 * 12;
+  // January earns one day of the first period. February includes the next deposit on leap day.
+  assert.deepEqual(result.monthly, [
+    { month: january, contribution: 100000, interest: 34 },
+    { month: january + 1, contribution: 100000, interest: 1031 },
+    { month: january + 2, contribution: 0, interest: 1880 },
+  ]);
+  assert.equal(result.monthly.reduce((sum, row) => sum + row.interest, 0), Math.round(result.totalInterest));
+
+  const daily = estimate({ startDate: "2024-01-31", endDate: "2024-02-02", contribution: "10,000", rate: "365", compounding: "daily" });
+  assert.deepEqual(daily.monthly, [
+    { month: january, contribution: 10000, interest: 100 },
+    { month: january + 1, contribution: 0, interest: 101 },
+  ]);
+});
+
+test("the combined breakdown includes the maturity month and sums overlapping accounts", () => {
+  const first = estimate();
+  const second = estimate({ startDate: "2026-03-15", endDate: "2026-03-30", contribution: "7", rate: "0" });
+  const incomplete = estimate({ endDate: "2026-08-01", rate: "" });
+  const { months, firstMonth, lastMonth, totalContribution, totalInterest } = summarizeMonths([first, second, incomplete]);
+  assert.equal(firstMonth, 2026 * 12);
+  assert.equal(lastMonth, 2026 * 12 + 3);
+  assert.deepEqual(months.get(firstMonth + 2), { contribution: 100007n, interest: 3030n });
+  assert.deepEqual(months.get(lastMonth), { contribution: 0n, interest: 0n });
+  assert.equal(totalContribution, 300007n);
+  assert.equal(totalInterest, 6040n);
 });
 
 test("dates are complete calendar dates and maturity follows opening", () => {

@@ -37,27 +37,41 @@ function accountDuration(start, end) {
   return { months, days: (end - anniversary(start, months)) / DAY };
 }
 
-function maturityBalance(start, end, depositCount, deposit, rate, method) {
+function calendarMonth(date) {
+  return date.getUTCFullYear() * 12 + date.getUTCMonth();
+}
+
+function accountSchedule(start, end, depositCount, deposit, rate, method) {
   const monthsPerCredit = creditMonths.get(method);
+  const dailyRate = Math.log1p(rate / 365);
+  const months = [];
   let creditStart = start;
   let creditEnd = monthsPerCredit ? anniversary(start, monthsPerCredit) : null;
   let balance = 0;
   let accrued = 0;
+  let principal = 0;
   let from = start;
+  let finalContribution = 0;
 
   for (let month = 1; month <= depositCount; month += 1) {
     balance += deposit;
+    principal += deposit;
     const nextDeposit = anniversary(start, month);
     const until = nextDeposit < end ? nextDeposit : end;
     const days = (until - from) / DAY;
+    const openingBalance = balance;
+    const openingAccrued = accrued;
+    let interest = 0;
 
     if (method === "simple") {
-      accrued += balance * rate * days / 365;
+      interest = balance * rate * days / 365;
+      accrued += interest;
     } else if (method === "daily") {
-      balance *= Math.exp(days * Math.log1p(rate / 365));
+      balance *= Math.exp(days * dailyRate);
     } else {
       const fraction = (until - from) / (creditEnd - creditStart);
-      accrued += balance * (rate * monthsPerCredit / 12) * fraction;
+      interest = balance * (rate * monthsPerCredit / 12) * fraction;
+      accrued += interest;
       if (until.getTime() === creditEnd.getTime()) {
         balance += accrued;
         accrued = 0;
@@ -65,10 +79,41 @@ function maturityBalance(start, end, depositCount, deposit, rate, method) {
         creditEnd = anniversary(start, month + monthsPerCredit);
       }
     }
-    if (balance + accrued > Number.MAX_SAFE_INTEGER) return Infinity;
+    const value = balance + accrued;
+    if (!(value <= Number.MAX_SAFE_INTEGER)) return null;
+
+    // An interval between deposits can cross one calendar-month boundary.
+    const nextMonth = new Date(from);
+    nextMonth.setUTCMonth(from.getUTCMonth() + 1, 1);
+    finalContribution = deposit;
+    if (nextMonth <= until) {
+      let monthValue = value;
+      if (nextMonth < until) {
+        const daysInMonth = (nextMonth - from) / DAY;
+        monthValue = method === "daily"
+          ? openingBalance * Math.exp(daysInMonth * dailyRate)
+          : openingBalance + (openingAccrued + interest * (daysInMonth / days));
+      }
+      months.push({ month: calendarMonth(from), contribution: deposit, interestToDate: monthValue - principal });
+      finalContribution = 0;
+    }
     from = until;
   }
-  return balance + accrued;
+
+  const total = balance + accrued;
+  const totalInterest = total - principal;
+  months.push({ month: calendarMonth(end), contribution: finalContribution, interestToDate: totalInterest });
+
+  // Round the running interest so the displayed months add up to the account total.
+  const roundedTotal = Math.round(totalInterest);
+  let roundedPrevious = 0;
+  const monthly = months.map(({ month, contribution, interestToDate }) => {
+    const rounded = Math.max(roundedPrevious, Math.min(roundedTotal, Math.round(interestToDate)));
+    const interest = rounded - roundedPrevious;
+    roundedPrevious = rounded;
+    return { month, contribution, interest };
+  });
+  return { monthly, totalInterest, total };
 }
 
 export function calculateAccount({ startDate, endDate, contribution, rate, compounding }, errorText = messages.en.errors) {
@@ -88,7 +133,7 @@ export function calculateAccount({ startDate, endDate, contribution, rate, compo
   }
 
   const duration = start && end && end > start ? accountDuration(start, end) : null;
-  const result = { duration, totalContribution: null, totalInterest: null, total: null, errors };
+  const result = { duration, monthly: [], totalContribution: null, totalInterest: null, total: null, errors };
   if (!duration || deposit === null) return result;
 
   // Deposits include the opening date and stop before maturity.
@@ -98,14 +143,34 @@ export function calculateAccount({ startDate, endDate, contribution, rate, compo
   else errors.total = errorText.total;
   if (Object.keys(errors).length) return result;
 
-  const balance = percent === 0 || deposit === 0
-    ? principal
-    : maturityBalance(start, end, depositCount, deposit, percent / 100, compounding);
-  if (Number.isFinite(balance) && balance <= Number.MAX_SAFE_INTEGER) {
-    result.total = balance;
-    result.totalInterest = balance - principal;
-  } else {
-    errors.total = errorText.total;
-  }
+  const ratePerYear = deposit === 0 ? 0 : percent / 100;
+  const schedule = accountSchedule(start, end, depositCount, deposit, ratePerYear, compounding);
+  if (schedule) Object.assign(result, schedule);
+  else errors.total = errorText.total;
   return result;
+}
+
+export function summarizeMonths(accounts) {
+  const months = new Map();
+  let firstMonth = Infinity;
+  let lastMonth = -Infinity;
+  let totalContribution = 0n;
+  let totalInterest = 0n;
+
+  for (const { monthly } of accounts) {
+    if (!monthly.length) continue;
+    firstMonth = Math.min(firstMonth, monthly[0].month);
+    lastMonth = Math.max(lastMonth, monthly.at(-1).month);
+    for (const { month, contribution, interest } of monthly) {
+      const contributionWon = BigInt(contribution);
+      const interestWon = BigInt(interest);
+      const values = months.get(month) ?? { contribution: 0n, interest: 0n };
+      values.contribution += contributionWon;
+      values.interest += interestWon;
+      months.set(month, values);
+      totalContribution += contributionWon;
+      totalInterest += interestWon;
+    }
+  }
+  return { months, firstMonth, lastMonth, totalContribution, totalInterest };
 }

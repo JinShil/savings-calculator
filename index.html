@@ -108,27 +108,34 @@
       <p id="storage-status" class="notice" role="status"></p>
     </section>
 
-    <details class="guide">
-      <summary data-i18n="guide">How interest is calculated</summary>
-      <dl>
-        <div>
-          <dt data-i18n="depositsHeading">Monthly deposits</dt>
-          <dd data-i18n="depositsHelp">The first deposit is made on the start date. Each later deposit falls on the same day of the month, or its last day if the month is shorter. Deposits stop before the end date.</dd>
-        </div>
-        <div>
-          <dt data-i18n="dailyHeading">Simple and daily interest</dt>
-          <dd data-i18n="dailyHelp">Both use the annual rate divided by 365 for each calendar day. Simple interest is paid at maturity. Daily compounding adds each day’s interest to the balance for the next day.</dd>
-        </div>
-        <div>
-          <dt data-i18n="periodsHeading">Other compounding periods</dt>
-          <dd data-i18n="periodsHelp">The annual rate is divided into 12 monthly, 4 quarterly, 2 semiannual, or 1 annual credit period. Credit dates count from account opening. Each deposit earns interest for the fraction of the period it is held.</dd>
-        </div>
-        <div>
-          <dt data-i18n="maturityHeading">Maturity payout</dt>
-          <dd data-i18n="maturityHelp">The estimate includes deposits and interest earned up to the end date, including a partial final period. Total interest and the maturity payout are rounded to whole won for display.</dd>
-        </div>
-      </dl>
-    </details>
+    <section class="breakdown">
+      <h2 id="breakdown-title" data-i18n="breakdown">Monthly breakdown</h2>
+      <p id="breakdown-empty" class="notice" data-i18n="breakdownEmpty">Complete an account estimate to see its monthly contributions and interest.</p>
+      <div id="breakdown-scroll" role="region" aria-labelledby="breakdown-title" hidden>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col" data-i18n="month">Month</th>
+              <th scope="col" data-i18n="monthlyContribution">Contributions</th>
+              <th scope="col" data-i18n="monthlyInterest">Interest earned</th>
+            </tr>
+          </thead>
+          <tbody id="breakdown-rows"></tbody>
+          <tfoot>
+            <tr>
+              <th scope="row" data-i18n="breakdownTotal">Total</th>
+              <td id="breakdown-contribution"></td>
+              <td id="breakdown-interest"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <nav id="breakdown-pages" data-i18n="breakdownPages" data-i18n-attr="aria-label" aria-label="Monthly breakdown pages" hidden>
+        <button id="breakdown-previous" type="button" data-i18n="previousMonths">Previous months</button>
+        <span id="breakdown-page" aria-live="polite"></span>
+        <button id="breakdown-next" type="button" data-i18n="nextMonths">Next months</button>
+      </nav>
+    </section>
   </main>
 
   <template id="account-template">
