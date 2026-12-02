@@ -134,6 +134,16 @@ function appendAccount(saved = {}) {
   return row;
 }
 
+// Blurring a field can expand its error text and move the control being pressed.
+// Transfer focus on click so the pointer can finish activating the same control.
+document.addEventListener("pointerdown", event => {
+  if (edit && event.button === 0 && event.target.closest("button, summary")) event.preventDefault();
+});
+
+document.addEventListener("click", event => {
+  if (edit) event.target.closest("button, summary")?.focus({ preventScroll: true });
+}, true);
+
 addButton.addEventListener("click", () => {
   appendAccount().querySelector("input").focus();
   saveAccounts();
