@@ -27,3 +27,5 @@ node --test
 ## GitHub Pages
 
 GitHub Pages serves `index.html` from the root of `main`. Push changes to that branch with Git to publish updates.
+
+On each visit, a service worker revalidates the page and its assets with the server. First visits and browsers with workers disabled use fresh request URLs. Returning with the browser’s Back or Forward button also checks the current deployment.

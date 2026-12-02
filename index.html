@@ -7,8 +7,62 @@
   <meta name="description" data-i18n="description" data-i18n-attr="content" content="Estimate the maturity payout of savings accounts with monthly deposits in Korean won.">
   <title data-i18n="title">Savings calculator</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./styles.css">
-  <script type="module" src="./app.mjs" blocking="render"></script>
+  <link id="site-styles" rel="stylesheet">
+  <noscript><link rel="stylesheet" href="./styles.css"></noscript>
+  <script>
+    function prepareVisit() {
+      const page = new URL(location.href);
+      const worker = new URL("./freshness-worker.js", page);
+      let workers;
+      try {
+        workers = navigator.serviceWorker;
+      } catch {
+        // Browser privacy settings can block access to the worker container.
+      }
+      const controlled = workers?.controller?.scriptURL === worker.href;
+      const visitKey = "_visit";
+      const visitId = controlled ? "" : crypto.getRandomValues(new Uint32Array(3)).join("-");
+      const refreshed = page.searchParams.has(visitKey);
+      if (refreshed) {
+        page.searchParams.delete(visitKey);
+        history.replaceState(history.state, "", page);
+      }
+      const styles = document.getElementById("site-styles");
+      if (controlled) {
+        styles.href = "./styles.css";
+      } else {
+        // A query on app.mjs alone would leave its imported modules at their old URLs.
+        const suffix = "?" + visitKey + "=" + visitId;
+        const imports = {};
+        for (const file of ["./app.mjs", "./calculator.mjs", "./i18n.mjs"]) {
+          imports[file] = file + suffix;
+        }
+        const map = document.createElement("script");
+        map.type = "importmap";
+        map.textContent = JSON.stringify({ imports });
+        document.head.append(map);
+        styles.href = "./styles.css" + suffix;
+      }
+      workers?.register(worker, { updateViaCache: "none" }).catch(() => {
+        // The uncontrolled path also works when registration is denied.
+      });
+      window.addEventListener("pageshow", event => {
+        if (event.persisted) location.reload();
+      });
+
+      return () => {
+        // After parsing, a nonzero transfer size means the server supplied or validated this HTML.
+        const navigation = performance.getEntriesByType("navigation")[0];
+        if (controlled || refreshed || navigation?.transferSize > 0) return import("./app.mjs");
+        page.searchParams.set(visitKey, visitId);
+        location.replace(page);
+      };
+    }
+    const startCalculator = prepareVisit();
+  </script>
+  <script type="module" blocking="render">
+    await startCalculator();
+  </script>
 </head>
 <body>
   <header class="masthead">
