@@ -64,6 +64,7 @@ h1 {
   border-radius: .85rem;
   box-shadow: 0 4px 18px rgb(24 53 41 / 4%);
 }
+.accounts { overflow: clip; }
 #add-account {
   display: inline-flex;
   align-items: center;
@@ -156,8 +157,7 @@ input[aria-invalid="true"], .unit-field:has([aria-invalid="true"]) { border-colo
   line-height: 1;
 }
 .remove-account:hover { color: #8d302a; background: #fbefed; }
-.table-notes { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .15rem 1rem; }
-.table-notes, .notice { padding: .5rem var(--panel-padding); color: var(--muted); font-size: .875rem; line-height: 1.4; }
+.notice:not(:empty) { padding: .5rem var(--panel-padding); color: var(--muted); font-size: .875rem; line-height: 1.4; }
 #empty-state td { padding: .8rem var(--panel-padding); color: var(--muted); }
 .guide { margin-top: .75rem; }
 .guide summary {
