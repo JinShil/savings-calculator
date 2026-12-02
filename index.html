@@ -3,15 +3,125 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="refresh" content="0; url=./docs/">
+  <meta name="theme-color" content="#123e3c">
+  <meta name="description" data-i18n="description" data-i18n-attr="content" content="Estimate the maturity payout of savings accounts with monthly deposits in Korean won.">
   <title data-i18n="title">Savings calculator</title>
-  <script type="module" blocking="render">
-    import { browserLanguage, localizeDocument } from "./docs/i18n.mjs";
-    localizeDocument(document, browserLanguage(navigator));
-  </script>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs" blocking="render"></script>
 </head>
 <body>
-  <p><a href="./docs/" data-i18n="openCalculator">Open the savings calculator</a></p>
-  <noscript><p lang="ko"><a href="./docs/">적금 계산기 열기</a></p></noscript>
+  <header class="masthead">
+    <div class="container">
+      <div class="title-line">
+        <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <h1 data-i18n="title">Savings calculator</h1>
+      </div>
+      <p data-i18n="intro">Estimate what your monthly deposits will be worth at maturity, in Korean won.</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="accounts" aria-labelledby="accounts-title">
+      <div class="section-heading">
+        <h2 id="accounts-title" data-i18n="accounts">Your accounts</h2>
+        <button id="add-account" type="button"><span aria-hidden="true">+</span> <span data-i18n="addAccount">Add account</span></button>
+      </div>
+      <noscript>
+        <p class="notice"><span lang="en">Enable JavaScript to enter accounts and calculate payouts.</span><br>
+          <span lang="ko">계좌 정보를 입력하고 만기 수령액을 계산하려면 자바스크립트를 켜 주세요.</span></p>
+      </noscript>
+      <div class="table-scroll" role="region" aria-label="Savings account table" data-i18n="tableLabel" data-i18n-attr="aria-label" tabindex="0">
+        <table>
+          <caption class="sr-only" data-i18n="caption">Savings account inputs and estimated maturity payouts in Korean won</caption>
+          <colgroup>
+            <col class="date-col"><col class="date-col"><col class="duration-col">
+            <col class="deposit-col"><col class="rate-col"><col class="method-col"><col class="total-col">
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col" data-i18n="startDate">Start date</th>
+              <th scope="col" data-i18n="endDate">End date</th>
+              <th scope="col" data-i18n="duration">Duration</th>
+              <th scope="col" data-i18n="contribution">Monthly contribution</th>
+              <th scope="col" data-i18n="rate">Annual interest rate</th>
+              <th scope="col" data-i18n="compounding">Compounding</th>
+              <th scope="col" data-i18n="total">Total at maturity</th>
+            </tr>
+          </thead>
+          <tbody id="account-rows"></tbody>
+          <tbody id="empty-state" hidden>
+            <tr><td colspan="7" data-i18n="empty">No accounts yet. Add an account to start an estimate.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-notes">
+        <span id="storage-status" role="status">Rows are saved in this browser.</span>
+        <span data-i18n="beforeTaxes">Estimates are before taxes and fees.</span>
+      </div>
+    </section>
+
+    <details class="guide">
+      <summary data-i18n="guide">How interest is calculated</summary>
+      <dl>
+        <dt data-i18n="depositsHeading">Monthly deposits</dt>
+        <dd data-i18n="depositsHelp">The first deposit is made on the start date. Each later deposit falls on the same day of the month, or its last day if the month is shorter. Deposits stop before the end date.</dd>
+        <dt data-i18n="dailyHeading">Simple and daily interest</dt>
+        <dd data-i18n="dailyHelp">Both use the annual rate divided by 365 for each calendar day. Simple interest is paid at maturity. Daily compounding adds each day’s interest to the balance for the next day.</dd>
+        <dt data-i18n="periodsHeading">Other compounding periods</dt>
+        <dd data-i18n="periodsHelp">The annual rate is divided into 12 monthly, 4 quarterly, 2 semiannual, or 1 annual credit period. Credit dates count from account opening. Each deposit earns interest for the fraction of the period it is held.</dd>
+        <dt data-i18n="maturityHeading">Maturity payout</dt>
+        <dd data-i18n="maturityHelp">The estimate includes deposits and interest earned up to the end date, including a partial final period. Only the displayed payout is rounded to whole won.</dd>
+      </dl>
+    </details>
+  </main>
+
+  <template id="account-template">
+    <tr>
+      <td>
+        <input name="startDate" type="date" min="0001-01-01" max="9999-12-31" required>
+        <small class="field-error" hidden></small>
+      </td>
+      <td>
+        <input name="endDate" type="date" min="0001-01-01" max="9999-12-31" required>
+        <small class="field-error" hidden></small>
+      </td>
+      <td><span class="duration result" data-result="duration">—</span></td>
+      <td>
+        <div class="unit-field">
+          <span aria-hidden="true">₩</span>
+          <input name="contribution" type="text" inputmode="numeric" autocomplete="off" placeholder="0" required>
+        </div>
+        <small class="field-error" hidden></small>
+      </td>
+      <td>
+        <div class="unit-field">
+          <input name="rate" type="number" inputmode="decimal" min="0" step="any" placeholder="0" required>
+          <span aria-hidden="true">%</span>
+        </div>
+        <small class="field-error" hidden></small>
+      </td>
+      <td>
+        <div class="select-field">
+          <select name="compounding">
+            <option value="simple" data-i18n="simple">Simple</option>
+            <option value="daily" data-i18n="daily">Daily</option>
+            <option value="monthly" data-i18n="monthly" selected>Monthly</option>
+            <option value="quarterly" data-i18n="quarterly">Quarterly</option>
+            <option value="semiannual" data-i18n="semiannual">Semiannual</option>
+            <option value="annual" data-i18n="annual">Annual</option>
+          </select>
+        </div>
+        <small class="field-error" hidden></small>
+      </td>
+      <td>
+        <div class="payout">
+          <output class="result" data-result="total">—</output>
+          <button class="remove-account" type="button"><span aria-hidden="true">×</span></button>
+        </div>
+        <small class="field-error" data-result="error" hidden></small>
+      </td>
+    </tr>
+  </template>
 </body>
 </html>

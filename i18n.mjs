@@ -1,7 +1,6 @@
 export const messages = {
   en: {
     title: "Savings calculator",
-    openCalculator: "Open the savings calculator",
     description: "Estimate the maturity payout of savings accounts with monthly deposits in Korean won.",
     intro: "Estimate what your monthly deposits will be worth at maturity, in Korean won.",
     accounts: "Your accounts",
@@ -51,7 +50,6 @@ export const messages = {
   },
   ko: {
     title: "적금 계산기",
-    openCalculator: "적금 계산기 열기",
     description: "월 납입액과 연이율을 기준으로 적금의 예상 만기 수령액을 원 단위로 계산합니다.",
     intro: "매달 적금을 납입하면 만기에 얼마를 받을 수 있는지 원 단위로 계산해 보세요.",
     accounts: "내 적금 계좌",

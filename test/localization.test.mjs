@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { calculateAccount } from "../docs/calculator.mjs";
-import { browserLanguage, durationFormatter, messages } from "../docs/i18n.mjs";
+import { calculateAccount } from "../calculator.mjs";
+import { browserLanguage, durationFormatter, messages } from "../i18n.mjs";
 
 test("only a primary Korean language selects Korean", () => {
   for (const language of ["ko", "ko-KR", "KO-kp", "ko-Kore-KR"]) {
@@ -15,15 +15,14 @@ test("only a primary Korean language selects Korean", () => {
   assert.equal(browserLanguage({}), "en");
 });
 
-test("both languages cover the entry page, calculator, and validation messages", () => {
+test("both languages cover the calculator at the project root and its validation messages", () => {
   assert.deepEqual(Object.keys(messages.ko).sort(), Object.keys(messages.en).sort());
   assert.deepEqual(Object.keys(messages.ko.errors).sort(), Object.keys(messages.en.errors).sort());
-  for (const path of ["../index.html", "../docs/index.html"]) {
-    const html = readFileSync(new URL(path, import.meta.url), "utf8");
-    for (const [, key] of html.matchAll(/\bdata-i18n="([^"]+)"/g)) {
-      assert.equal(typeof messages.en[key], "string", key);
-      assert.match(messages.ko[key], /[가-힣]/, key);
-    }
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /id="account-rows"/);
+  for (const [, key] of html.matchAll(/\bdata-i18n="([^"]+)"/g)) {
+    assert.equal(typeof messages.en[key], "string", key);
+    assert.match(messages.ko[key], /[가-힣]/, key);
   }
 });
 

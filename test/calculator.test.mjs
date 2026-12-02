@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateAccount } from "../docs/calculator.mjs";
+import { calculateAccount } from "../calculator.mjs";
 
 const example = {
   startDate: "2026-01-01",

@@ -1,6 +1,6 @@
 # Savings calculator
 
-[Open the savings calculator](https://jinshil.github.io/savings-calculator/).
+[Open the savings calculator](https://jinshil.github.io/savings-calculator).
 
 Estimate the maturity payout of savings accounts with monthly contributions in Korean won. Each row has its own dates, contribution, annual interest rate, and compounding method. The calculator remembers rows in the current browser.
 
@@ -13,7 +13,7 @@ Contributions begin on the opening date and repeat monthly until maturity. The e
 From the repository root, start a static server and open <http://localhost:8000>.
 
 ```sh
-python3 -m http.server --directory docs 8000
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
 Run the calculation tests with Node.js.
@@ -24,4 +24,4 @@ node --test
 
 ## GitHub Pages
 
-Push changes to `main` with Git to update the site. The calculator lives in `docs/`. When Pages serves the repository root, the root entry page opens the calculator. Selecting `/docs` as the Pages source serves the calculator directly at the same project address.
+GitHub Pages serves `index.html` from the root of `main`. Push changes to that branch with Git to publish updates.
