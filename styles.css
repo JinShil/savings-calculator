@@ -181,11 +181,15 @@ input[aria-invalid="true"], .unit-field:has([aria-invalid="true"]) { border-colo
 }
 #breakdown-scroll.paginated { max-height: 24rem; overflow: auto; border-radius: 0; }
 #breakdown-scroll:focus-visible { outline-offset: -3px; }
-.breakdown th, .breakdown td { padding-block: .5rem; }
-.breakdown td { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.breakdown th, .breakdown td { padding-block: .5rem; overflow-wrap: anywhere; }
+.breakdown td { font-variant-numeric: tabular-nums; }
 .breakdown tr > :not(:first-child) { text-align: end; }
-#breakdown-scroll.paginated thead th { position: sticky; top: 0; }
-#breakdown-scroll.paginated tfoot tr > * { position: sticky; bottom: 0; }
+#breakdown-scroll.paginated thead, #breakdown-scroll.paginated tfoot { position: sticky; z-index: 1; }
+#breakdown-scroll.paginated thead { top: 0; }
+#breakdown-scroll.paginated tfoot { bottom: 0; }
+.breakdown thead .cumulative-amount { background: #e3efe7; }
+.breakdown tbody .cumulative-amount { background: #f5f9f6; }
+.breakdown-cumulative-label { display: none; }
 .breakdown tbody th {
   background: #fff;
   border-bottom-color: #e2e9e5;
@@ -227,6 +231,36 @@ input[aria-invalid="true"], .unit-field:has([aria-invalid="true"]) { border-colo
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+@media (width < 36rem) {
+  .breakdown table, .breakdown thead, .breakdown tbody, .breakdown tfoot { display: block; }
+  .breakdown tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr); }
+  .breakdown tr > :nth-child(3) { padding-inline-end: var(--panel-padding); }
+  .breakdown thead .cumulative-amount {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .breakdown tbody th {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    padding: 0;
+    border: 0;
+  }
+  .breakdown tbody th span { padding-block: .5rem; padding-inline: var(--panel-padding) .4rem; }
+  .breakdown-cumulative-label {
+    display: block;
+    background: #f5f9f6;
+    border-bottom: 1px solid #e2e9e5;
+    color: var(--muted);
+  }
+  .breakdown tbody td:not(.cumulative-amount) { border-bottom: 0; }
+  .breakdown tfoot .cumulative-amount { display: none; }
 }
 /* Each account stays one table row as its labeled cells wrap to fit the screen. */
 @media (width < 72rem) {

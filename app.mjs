@@ -136,12 +136,25 @@ function renderBreakdown() {
     date.setUTCFullYear(Math.floor(month / 12), month % 12, 1);
     const values = months.get(month);
     const row = document.createElement("tr");
+    row.setAttribute("role", "row");
     const heading = document.createElement("th");
+    heading.setAttribute("role", "rowheader");
     heading.scope = "row";
-    heading.textContent = formatMonth.format(date);
+    const monthLabel = document.createElement("span");
+    monthLabel.className = "breakdown-month";
+    monthLabel.textContent = formatMonth.format(date);
+    const cumulativeLabel = document.createElement("span");
+    cumulativeLabel.className = "breakdown-cumulative-label";
+    cumulativeLabel.setAttribute("aria-hidden", "true");
+    cumulativeLabel.textContent = copy.cumulative;
+    heading.append(monthLabel, cumulativeLabel);
     row.append(heading);
-    row.insertCell().textContent = won.format(values?.contribution ?? 0n);
-    row.insertCell().textContent = won.format(values?.interest ?? 0n);
+    for (const field of ["contribution", "interest", "cumulativeContribution", "cumulativeInterest"]) {
+      const cell = row.insertCell();
+      cell.setAttribute("role", "cell");
+      if (field.startsWith("cumulative")) cell.className = "cumulative-amount";
+      cell.textContent = won.format(values[field]);
+    }
     fragment.append(row);
   }
   breakdownRows.replaceChildren(fragment);
@@ -150,8 +163,8 @@ function renderBreakdown() {
   if (paginated) {
     breakdownPrevious.disabled = from === firstMonth;
     breakdownNext.disabled = through === lastMonth;
-    breakdownPageLabel.textContent = breakdownRows.firstElementChild.cells[0].textContent
-      + " – " + breakdownRows.lastElementChild.cells[0].textContent;
+    breakdownPageLabel.textContent = breakdownRows.firstElementChild.querySelector(".breakdown-month").textContent
+      + " – " + breakdownRows.lastElementChild.querySelector(".breakdown-month").textContent;
   }
 }
 

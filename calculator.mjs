@@ -154,23 +154,28 @@ export function summarizeMonths(accounts) {
   const months = new Map();
   let firstMonth = Infinity;
   let lastMonth = -Infinity;
-  let totalContribution = 0n;
-  let totalInterest = 0n;
 
   for (const { monthly } of accounts) {
     if (!monthly.length) continue;
     firstMonth = Math.min(firstMonth, monthly[0].month);
     lastMonth = Math.max(lastMonth, monthly.at(-1).month);
     for (const { month, contribution, interest } of monthly) {
-      const contributionWon = BigInt(contribution);
-      const interestWon = BigInt(interest);
       const values = months.get(month) ?? { contribution: 0n, interest: 0n };
-      values.contribution += contributionWon;
-      values.interest += interestWon;
+      values.contribution += BigInt(contribution);
+      values.interest += BigInt(interest);
       months.set(month, values);
-      totalContribution += contributionWon;
-      totalInterest += interestWon;
     }
+  }
+
+  let totalContribution = 0n;
+  let totalInterest = 0n;
+  for (let month = firstMonth; month <= lastMonth; month += 1) {
+    const values = months.get(month) ?? { contribution: 0n, interest: 0n };
+    totalContribution += values.contribution;
+    totalInterest += values.interest;
+    values.cumulativeContribution = totalContribution;
+    values.cumulativeInterest = totalInterest;
+    months.set(month, values);
   }
   return { months, firstMonth, lastMonth, totalContribution, totalInterest };
 }

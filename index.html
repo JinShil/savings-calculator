@@ -112,20 +112,23 @@
       <h2 id="breakdown-title" data-i18n="breakdown">Monthly breakdown</h2>
       <p id="breakdown-empty" class="notice" data-i18n="breakdownEmpty">Complete an account estimate to see its monthly contributions and interest.</p>
       <div id="breakdown-scroll" role="region" aria-labelledby="breakdown-title" hidden>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col" data-i18n="month">Month</th>
-              <th scope="col" data-i18n="monthlyContribution">Contributions</th>
-              <th scope="col" data-i18n="monthlyInterest">Interest earned</th>
+        <table role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader" data-i18n="month">Month</th>
+              <th scope="col" role="columnheader" data-i18n="monthlyContribution">Contributions</th>
+              <th scope="col" role="columnheader" data-i18n="monthlyInterest">Interest earned</th>
+              <th scope="col" role="columnheader" class="cumulative-amount" data-i18n="cumulativeContribution">Cumulative contributions</th>
+              <th scope="col" role="columnheader" class="cumulative-amount" data-i18n="cumulativeInterest">Cumulative interest</th>
             </tr>
           </thead>
-          <tbody id="breakdown-rows"></tbody>
-          <tfoot>
-            <tr>
-              <th scope="row" data-i18n="breakdownTotal">Total</th>
-              <td id="breakdown-contribution"></td>
-              <td id="breakdown-interest"></td>
+          <tbody id="breakdown-rows" role="rowgroup"></tbody>
+          <tfoot role="rowgroup">
+            <tr role="row">
+              <th scope="row" role="rowheader" data-i18n="breakdownTotal">Total</th>
+              <td id="breakdown-contribution" role="cell"></td>
+              <td id="breakdown-interest" role="cell"></td>
+              <td class="cumulative-amount" role="cell" colspan="2"></td>
             </tr>
           </tfoot>
         </table>

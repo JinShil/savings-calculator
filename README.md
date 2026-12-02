@@ -8,7 +8,7 @@ Press Enter to finish editing a field or Escape to restore the value it had when
 
 The calculator displays Korean when Korean is the browser’s preferred language and English for all other browser languages.
 
-Contributions begin on the opening date and repeat monthly until maturity. The estimate includes interest earned through the end date, before taxes and fees. The **Monthly breakdown** combines contributions and interest for completed estimates, from the earliest opening month through the latest maturity month, with totals at the bottom.
+Contributions begin on the opening date and repeat monthly until maturity. The estimate includes interest earned through the end date, before taxes and fees. The **Monthly breakdown** combines completed estimates from the earliest opening month through the latest maturity month. Each row shows contributions and interest for that month and the cumulative amounts through that month. The totals appear at the bottom.
 
 ## Run locally
 

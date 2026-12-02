@@ -96,16 +96,27 @@ test("the breakdown splits earned interest at calendar boundaries, including a l
   ]);
 });
 
-test("the combined breakdown includes the maturity month and sums overlapping accounts", () => {
+test("cumulative amounts combine overlapping accounts and carry through inactive months", () => {
   const first = estimate();
   const second = estimate({ startDate: "2026-03-15", endDate: "2026-03-30", contribution: "7", rate: "0" });
+  const later = estimate({ startDate: "2026-06-15", endDate: "2026-06-30", contribution: "3", rate: "0" });
   const incomplete = estimate({ endDate: "2026-08-01", rate: "" });
-  const { months, firstMonth, lastMonth, totalContribution, totalInterest } = summarizeMonths([first, second, incomplete]);
+  const { months, firstMonth, lastMonth, totalContribution, totalInterest } = summarizeMonths([later, first, second, incomplete]);
   assert.equal(firstMonth, 2026 * 12);
-  assert.equal(lastMonth, 2026 * 12 + 3);
-  assert.deepEqual(months.get(firstMonth + 2), { contribution: 100007n, interest: 3030n });
-  assert.deepEqual(months.get(lastMonth), { contribution: 0n, interest: 0n });
-  assert.equal(totalContribution, 300007n);
+  assert.equal(lastMonth, 2026 * 12 + 5);
+  assert.deepEqual(months.get(firstMonth + 2), {
+    contribution: 100007n, interest: 3030n, cumulativeContribution: 300007n, cumulativeInterest: 6040n,
+  });
+  // April is the first account's maturity month and May falls between accounts.
+  for (const month of [firstMonth + 3, firstMonth + 4]) {
+    assert.deepEqual(months.get(month), {
+      contribution: 0n, interest: 0n, cumulativeContribution: 300007n, cumulativeInterest: 6040n,
+    });
+  }
+  assert.deepEqual(months.get(lastMonth), {
+    contribution: 3n, interest: 0n, cumulativeContribution: totalContribution, cumulativeInterest: totalInterest,
+  });
+  assert.equal(totalContribution, 300010n);
   assert.equal(totalInterest, 6040n);
 });
 
