@@ -86,18 +86,20 @@ function finishEdit(field, cancel = false) {
   else field.dataset.visited = "true";
   edit = null;
   if (field.name === "contribution") formatContribution(field);
-  updateRow(field.closest("tr"));
+  if (field.name !== "name") updateRow(field.closest("tr"));
   saveField(field);
 }
 
 function labelRow(row, index) {
   const number = index + 1;
   for (const field of row.querySelectorAll("[name]")) {
-    const feedback = field.closest("td").querySelector(".field-error");
-    feedback.id = field.name + "-error-" + number;
     const label = copy[fieldLabels[field.name] || field.name];
     field.setAttribute("aria-label", copy.fieldLabel(label, number));
-    field.setAttribute("aria-describedby", feedback.id);
+    const feedback = field.closest("td").querySelector(".field-error");
+    if (feedback) {
+      feedback.id = field.name + "-error-" + number;
+      field.setAttribute("aria-describedby", feedback.id);
+    }
   }
   for (const output of row.querySelectorAll("output[data-result]")) {
     output.setAttribute("aria-label", copy.fieldLabel(copy[output.dataset.result], number));
@@ -237,13 +239,15 @@ function updateRow(row) {
   showFeedback(row.querySelector('[data-result="error"]'), errors.total);
 
   for (const field of row.querySelectorAll("[name]")) {
+    const feedback = field.closest("td").querySelector(".field-error");
+    if (!feedback) continue;
     const error = errors[field.name] || "";
     field.setCustomValidity(error);
     const show = field.value !== "" || field.validity.badInput || field.dataset.visited;
     const message = show ? error : "";
     if (message) field.setAttribute("aria-invalid", "true");
     else field.removeAttribute("aria-invalid");
-    showFeedback(field.closest("td").querySelector(".field-error"), message);
+    showFeedback(feedback, message);
   }
 }
 
@@ -321,7 +325,7 @@ rows.addEventListener("click", event => {
 
 rows.addEventListener("input", ({ target }) => {
   if (!target.name) return;
-  updateRow(target.closest("tr"));
+  if (target.name !== "name") updateRow(target.closest("tr"));
   // Native choices and autofill can complete without the field losing focus.
   if (target instanceof HTMLSelectElement || edit?.field !== target) saveField(target);
 });

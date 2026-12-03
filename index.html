@@ -84,6 +84,7 @@
         <caption class="sr-only" data-i18n="caption">Savings account inputs and estimated maturity payouts in Korean won</caption>
         <colgroup>
           <col class="toggle-col">
+          <col class="name-col">
           <col class="date-col"><col class="date-col"><col class="duration-col">
           <col class="deposit-type-col"><col class="deposit-col"><col class="rate-col" span="2"><col class="method-col">
           <col class="component-col" span="2"><col>
@@ -91,6 +92,7 @@
         <thead role="rowgroup">
           <tr role="row">
             <th scope="col"><span class="sr-only" data-i18n="breakdown">Monthly breakdown</span></th>
+            <th scope="col" data-i18n="name">Name</th>
             <th scope="col" data-i18n="startDate">Start date</th>
             <th scope="col" data-i18n="endDate">End date</th>
             <th scope="col" data-i18n="duration">Duration</th>
@@ -106,7 +108,7 @@
         </thead>
         <tbody id="account-rows" role="rowgroup"></tbody>
         <tbody id="empty-state" role="rowgroup" hidden>
-          <tr role="row"><td role="cell" colspan="12" data-i18n="empty">No accounts yet. Add an account to start an estimate.</td></tr>
+          <tr role="row"><td role="cell" colspan="13" data-i18n="empty">No accounts yet. Add an account to start an estimate.</td></tr>
         </tbody>
       </table>
       <p id="storage-status" class="notice" role="status"></p>
@@ -146,6 +148,12 @@
     <tr class="account-row" role="row">
       <td class="account-toggle-cell" role="cell">
         <button class="account-toggle" type="button" aria-expanded="false"></button>
+      </td>
+      <td class="account-name-cell" role="cell">
+        <label>
+          <span class="cell-label" data-i18n="name">Name</span>
+          <input name="name" type="text" autocomplete="off">
+        </label>
       </td>
       <td role="cell">
         <label>
@@ -241,7 +249,7 @@
       </td>
     </tr>
     <tr class="account-details" role="row" hidden>
-      <td role="cell" colspan="12">
+      <td role="cell" colspan="13">
         <section class="breakdown">
           <h3 data-i18n="breakdown">Monthly breakdown</h3>
         </section>
