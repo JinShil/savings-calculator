@@ -94,8 +94,7 @@ table { width: 100%; border-spacing: 0; table-layout: fixed; }
 .method-col { width: 10%; }
 .component-col { width: 8%; }
 #lump-sum-accounts .name-col { width: 36%; }
-#lump-sum-accounts .deposit-col { width: 24%; }
-#lump-sum-accounts .rate-col { width: 14%; }
+#lump-sum-accounts .deposit-col { width: 38%; }
 th, td { text-align: start; padding-inline: .4rem; }
 th:first-child, td:first-child { padding-inline-start: var(--panel-padding); }
 th:last-child, td:last-child { padding-inline-end: var(--panel-padding); }
@@ -172,6 +171,21 @@ input[aria-invalid="true"], .unit-field:has([aria-invalid="true"]) { border-colo
 .remove-account:hover { color: #8d302a; background: #fbefed; }
 .notice:not(:empty) { padding: .5rem var(--panel-padding); color: var(--muted); font-size: .875rem; line-height: 1.4; }
 .empty-state td { padding: .8rem var(--panel-padding); color: var(--muted); }
+.account-totals { background: #eef4f1; }
+.account-totals > * {
+  padding-block: .6rem;
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+  font-size: .9375rem;
+  font-weight: 650;
+}
+.account-totals td { text-align: end; }
+.account-totals .account-total-cell {
+  padding-inline-end: calc(var(--panel-padding) + var(--row-button-size) + .5rem);
+  background: #e3efe7;
+  color: #124f3f;
+  font-weight: 700;
+}
 .sr-only {
   position: absolute;
   width: 1px;
@@ -183,7 +197,7 @@ input[aria-invalid="true"], .unit-field:has([aria-invalid="true"]) { border-colo
 }
 /* Each account stays one table row as its labeled cells wrap to fit the screen. */
 @media (width < 96rem) {
-  .accounts > table, .accounts > table > tbody, .empty-state tr, .empty-state td { display: block; }
+  .accounts > table, .accounts > table > :is(tbody, tfoot), .empty-state tr, .empty-state td { display: block; }
   .accounts > table > colgroup { display: none; }
   .accounts > table > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .account-row {
@@ -209,7 +223,27 @@ input[aria-invalid="true"], .unit-field:has([aria-invalid="true"]) { border-colo
   .account-total-cell .cell-label { flex: 1 1 6ch; margin: 0; }
   .account-total { flex-wrap: wrap; row-gap: 0; min-width: 0; max-width: 100%; margin-inline-start: auto; }
   .account-total-cell .field-error { flex-basis: 100%; padding-bottom: .35rem; }
+  .account-totals {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .45rem .75rem;
+    padding: .65rem var(--panel-padding);
+    border-top: 1px solid var(--line);
+  }
+  #lump-sum-accounts .account-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .account-totals > :is(th, td), .account-totals > .account-total-cell {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: start;
+  }
+  .account-totals > th { grid-column: 1 / -1; }
+  .account-totals > .totals-spacer { display: none; }
   input, select { font-size: 1rem; }
+}
+@media (40rem <= width < 96rem) {
+  #lump-sum-accounts .account-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (72rem <= width < 96rem) {
   #monthly-accounts .account-row { grid-template-columns: 1.2fr 1.2fr 1.2fr .7fr 1fr .8fr .8fr 1.2fr; }
@@ -222,8 +256,9 @@ input[aria-invalid="true"], .unit-field:has([aria-invalid="true"]) { border-colo
   #monthly-accounts :is(.method-cell, .account-total-cell) { grid-column: span 2; }
 }
 @media (width < 40rem) {
-  .account-row { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: .5rem; }
-  .account-row > :is(.account-name-cell, .method-cell, .account-total-cell) { grid-column: 1 / -1; }
+  .account-row, .account-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: .5rem; }
+  #monthly-accounts .account-name-cell,
+  .account-row > :is(.method-cell, .account-total-cell) { grid-column: 1 / -1; }
 }
 @media (width < 32rem) {
   .mark { width: 2rem; height: 2rem; padding: .4rem; }

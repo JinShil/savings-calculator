@@ -15,16 +15,25 @@ export function parseWon(value) {
   return Number.isSafeInteger(amount) ? amount : null;
 }
 
+export function sumWholeWon(amounts) {
+  let total = null;
+  for (const amount of amounts) {
+    if (amount == null) continue;
+    // Sum each rounded amount so the total matches the displayed rows.
+    total = (total ?? 0n) + BigInt(Math.round(amount));
+  }
+  return total;
+}
+
 function parseTaxPercent(value) {
   const percent = value.trim() === "" ? NaN : Number(value);
   return percent >= 0 && percent <= 100 ? percent : null;
 }
 
-export function calculateLumpSum({ contribution, taxRate = "15.4" }, errorText = messages.en.errors) {
+export function calculateLumpSum({ contribution }, errorText = messages.en.errors) {
   const totalContribution = parseWon(contribution);
   const errors = {};
   if (totalContribution === null) errors.contribution = errorText.contribution;
-  if (parseTaxPercent(taxRate) === null) errors.taxRate = errorText.taxRate;
   return { totalContribution, errors };
 }
 

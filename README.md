@@ -8,9 +8,9 @@ Press Enter to finish editing a field or Escape to restore the value it had when
 
 The calculator displays Korean when Korean is the browser’s preferred language and English for all other browser languages.
 
-For **Monthly deposits**, the calculator counts the deposit on the start date and each monthly anniversary before maturity. Principal reflects deposits scheduled through today in the browser’s local time. Net interest is accrued through today or maturity, whichever comes first, after estimated tax. The payout adds principal and net interest before fees.
+For **Monthly deposits**, the calculator counts the deposit on the start date and each monthly anniversary before maturity. Principal reflects deposits scheduled through today in the browser’s local time. Net interest is accrued through today or maturity, whichever comes first, after estimated tax. The payout adds principal and net interest before fees. The tax rate defaults to 15.4%.
 
-For **Lump sum deposits**, enter the name, deposit amount, and tax rate. Principal equals the entered deposit amount. The tax rate defaults to 15.4% in both sections.
+For **Lump sum deposits**, enter the name and deposit amount. Principal equals the entered deposit amount.
 
 ## Run locally
 

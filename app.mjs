@@ -1,19 +1,18 @@
-import { calculateAccount, calculateLumpSum, parseWon } from "./calculator.mjs";
+import { calculateAccount, calculateLumpSum, parseWon, sumWholeWon } from "./calculator.mjs";
 import { browserLanguage, durationFormatter, localizeDocument, messages } from "./i18n.mjs";
 
 const monthlyAccounts = accountSection("monthly", "#monthly-accounts", "#account-template");
 const lumpSumAccounts = accountSection("lumpSum", "#lump-sum-accounts", "#lump-sum-template");
 const accountSections = [monthlyAccounts, lumpSumAccounts];
-const estimateDate = document.querySelector("#estimate-date");
 const storageStatus = document.querySelector("#storage-status");
 const storageKey = "savings-calculator.accounts.v1";
 const committedAccounts = new WeakMap();
+const rowAmounts = new WeakMap();
 const won = new Intl.NumberFormat("ko-KR", { style: "currency", currency: "KRW" });
 const wholeNumber = new Intl.NumberFormat("ko-KR");
 const fieldLabels = { contribution: "contributionLabel", rate: "rateLabel", taxRate: "taxRateLabel" };
 let copy;
 let formatDuration;
-let formatDate;
 let asOfDay = localCalendarDay(new Date());
 let dateTimer;
 let storageState = "saved";
@@ -33,11 +32,28 @@ function accountSection(depositType, selector, templateSelector) {
     emptyState: section.querySelector(".empty-state"),
     addButton: section.querySelector(".add-account"),
     template: document.querySelector(templateSelector),
+    totals: section.querySelectorAll("[data-total]"),
+    totalsQueued: false,
   };
 }
 
 function accountRows({ rows }) {
   return Array.from(rows.children);
+}
+
+function queueTotals(section) {
+  if (section.totalsQueued) return;
+  section.totalsQueued = true;
+  queueMicrotask(() => {
+    section.totalsQueued = false;
+    const amounts = accountRows(section).map(row => rowAmounts.get(row));
+    for (const output of section.totals) {
+      const field = output.dataset.total;
+      const total = sumWholeWon(amounts.map(account => account[field]));
+      const formatted = total === null ? "—" : won.format(total);
+      if (output.textContent !== formatted) output.textContent = formatted;
+    }
+  });
 }
 
 function readAccount(row) {
@@ -92,13 +108,13 @@ function saveField(field) {
   saveAccounts();
 }
 
-function finishEdit(field, cancel = false) {
+function finishEdit(section, field, cancel = false) {
   if (edit?.field !== field) return;
   if (cancel) field.value = edit.original;
   else field.dataset.visited = "true";
   edit = null;
   if (field.name === "contribution") formatContribution(field);
-  if (field.name !== "name") updateRow(field.closest("tr"));
+  if (field.name !== "name") updateRow(section, field.closest("tr"));
   saveField(field);
 }
 
@@ -127,7 +143,7 @@ function showFeedback(element, message) {
   element.hidden = !message;
 }
 
-function updateRow(row) {
+function updateRow(section, row) {
   const input = readAccount(row);
   const { depositType } = committedAccounts.get(row);
   const result = depositType === "lumpSum"
@@ -138,11 +154,16 @@ function updateRow(row) {
     row.querySelector('[data-result="duration"]').textContent = duration ? formatDuration(duration) : "—";
     showFeedback(row.querySelector('[data-result="error"]'), errors.total);
   }
+  const amounts = { contribution: parseWon(input.contribution) };
   for (const output of row.querySelectorAll("output[data-result]")) {
-    const value = result[output.dataset.result];
+    const field = output.dataset.result;
+    const value = result[field];
+    amounts[field] = value;
     const formatted = value === null ? "—" : won.format(value);
     if (output.textContent !== formatted) output.textContent = formatted;
   }
+  rowAmounts.set(row, amounts);
+  queueTotals(section);
 
   for (const field of row.querySelectorAll("[name]")) {
     const feedback = field.closest("td").querySelector(".field-error");
@@ -172,7 +193,7 @@ function appendAccount(section, saved = {}) {
   committedAccounts.set(row, { ...previousFields, ...readAccount(row), depositType });
   rows.append(row);
   labelRow(row, rows.childElementCount - 1);
-  updateRow(row);
+  updateRow(section, row);
   emptyState.hidden = true;
   return row;
 }
@@ -205,13 +226,14 @@ for (const section of accountSections) {
     accounts.splice(index, 1);
     accounts.forEach(labelRow);
     emptyState.hidden = accounts.length > 0;
+    queueTotals(section);
     (next?.querySelector("input") || addButton).focus();
     saveAccounts();
   });
 
   rows.addEventListener("input", ({ target }) => {
     if (!target.name) return;
-    if (target.name !== "name") updateRow(target.closest("tr"));
+    if (target.name !== "name") updateRow(section, target.closest("tr"));
     // Native choices and autofill can complete without the field losing focus.
     if (target instanceof HTMLSelectElement || edit?.field !== target) saveField(target);
   });
@@ -228,7 +250,7 @@ for (const section of accountSections) {
     }
   });
 
-  rows.addEventListener("focusout", ({ target }) => finishEdit(target));
+  rows.addEventListener("focusout", ({ target }) => finishEdit(section, target));
 
   rows.addEventListener("keydown", event => {
     const field = event.target;
@@ -237,7 +259,7 @@ for (const section of accountSections) {
     // Enter on an unchanged select opens its native option list.
     if (event.key === "Enter" && field instanceof HTMLSelectElement && field.value === edit.original) return;
     event.preventDefault();
-    finishEdit(field, event.key === "Escape");
+    finishEdit(section, field, event.key === "Escape");
     field.blur();
   });
 }
@@ -249,17 +271,12 @@ window.addEventListener("pagehide", () => {
   }
 });
 
-function showEstimateDate() {
-  estimateDate.textContent = copy.estimateDate(formatDate.format(asOfDay));
-}
-
 function refreshEstimateDate() {
   const now = new Date();
   const day = localCalendarDay(now);
   if (day.getTime() !== asOfDay.getTime()) {
     asOfDay = day;
-    showEstimateDate();
-    accountRows(monthlyAccounts).forEach(updateRow);
+    for (const row of accountRows(monthlyAccounts)) updateRow(monthlyAccounts, row);
   }
   const nextMidnight = now.setHours(24, 0, 0, 0);
   clearTimeout(dateTimer);
@@ -271,14 +288,12 @@ function applyBrowserLanguage() {
   if (copy === messages[language]) return;
   copy = messages[language];
   formatDuration = durationFormatter(language);
-  formatDate = new Intl.DateTimeFormat(language, { dateStyle: "long", timeZone: "UTC" });
   localizeDocument(document, language);
-  showEstimateDate();
   showStorageState(storageState);
   for (const section of accountSections) {
     accountRows(section).forEach((row, index) => {
       labelRow(row, index);
-      updateRow(row);
+      updateRow(section, row);
     });
   }
 }

@@ -83,7 +83,7 @@
         <h2 id="monthly-title" data-i18n="monthlyAccounts">Monthly deposits</h2>
         <button class="add-account" type="button" aria-describedby="monthly-title"><span aria-hidden="true">+</span> <span data-i18n="addAccount">Add account</span></button>
       </header>
-      <table role="table" aria-describedby="estimate-date">
+      <table role="table">
         <caption class="sr-only" data-i18n="monthlyCaption">Monthly savings account inputs and estimated balances to date in Korean won</caption>
         <colgroup>
           <col class="name-col">
@@ -110,8 +110,29 @@
         <tbody class="empty-state" role="rowgroup" hidden>
           <tr role="row"><td role="cell" colspan="11" data-i18n="empty">No accounts yet.</td></tr>
         </tbody>
+        <tfoot role="rowgroup">
+          <tr class="account-totals" role="row">
+            <th scope="row" colspan="4" role="rowheader" data-i18n="totals">Totals</th>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true" data-i18n="contribution">Deposit</span>
+              <span class="result" data-total="contribution">—</span>
+            </td>
+            <td class="totals-spacer" colspan="3" role="cell"></td>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true" data-i18n="totalContribution">Principal</span>
+              <span class="result" data-total="totalContribution">—</span>
+            </td>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true" data-i18n="totalInterest">Net interest</span>
+              <span class="result" data-total="totalInterest">—</span>
+            </td>
+            <td class="account-total-cell" role="cell">
+              <span class="cell-label" aria-hidden="true" data-i18n="total">Payout</span>
+              <span class="result" data-total="total">—</span>
+            </td>
+          </tr>
+        </tfoot>
       </table>
-      <p id="estimate-date" class="notice"></p>
     </section>
 
     <section class="accounts" id="lump-sum-accounts" aria-labelledby="lump-sum-title">
@@ -122,20 +143,32 @@
       <table role="table">
         <caption class="sr-only" data-i18n="lumpSumCaption">Lump sum deposits and principal amounts in Korean won</caption>
         <colgroup>
-          <col class="name-col"><col class="deposit-col"><col class="rate-col"><col>
+          <col class="name-col"><col class="deposit-col"><col>
         </colgroup>
         <thead role="rowgroup">
           <tr role="row">
             <th scope="col" data-i18n="name">Name</th>
             <th scope="col" data-i18n="contribution">Deposit</th>
-            <th scope="col" data-i18n="taxRate">Tax rate</th>
             <th scope="col" class="account-total-cell" data-i18n="totalContribution">Principal</th>
           </tr>
         </thead>
         <tbody class="account-rows" id="lump-sum-rows" role="rowgroup"></tbody>
         <tbody class="empty-state" role="rowgroup" hidden>
-          <tr role="row"><td role="cell" colspan="4" data-i18n="empty">No accounts yet.</td></tr>
+          <tr role="row"><td role="cell" colspan="3" data-i18n="empty">No accounts yet.</td></tr>
         </tbody>
+        <tfoot role="rowgroup">
+          <tr class="account-totals" role="row">
+            <th scope="row" role="rowheader" data-i18n="totals">Totals</th>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true" data-i18n="contribution">Deposit</span>
+              <span class="result" data-total="contribution">—</span>
+            </td>
+            <td class="account-total-cell" role="cell">
+              <span class="cell-label" aria-hidden="true" data-i18n="totalContribution">Principal</span>
+              <span class="result" data-total="totalContribution">—</span>
+            </td>
+          </tr>
+        </tfoot>
       </table>
     </section>
     <p id="storage-status" class="notice" role="status"></p>
@@ -246,16 +279,6 @@
           <span class="unit-field">
             <span aria-hidden="true">₩</span>
             <input name="contribution" type="text" inputmode="numeric" autocomplete="off" placeholder="0" required>
-          </span>
-        </label>
-        <small class="field-error" hidden></small>
-      </td>
-      <td role="cell">
-        <label>
-          <span class="cell-label" data-i18n="taxRate">Tax rate</span>
-          <span class="unit-field">
-            <input name="taxRate" type="number" inputmode="decimal" min="0" max="100" step="any" value="15.4" required>
-            <span aria-hidden="true">%</span>
           </span>
         </label>
         <small class="field-error" hidden></small>

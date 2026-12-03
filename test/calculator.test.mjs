@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateAccount, calculateLumpSum, summarizeMonths } from "../calculator.mjs";
+import { calculateAccount, calculateLumpSum, sumWholeWon, summarizeMonths } from "../calculator.mjs";
 
 const example = {
   startDate: "2026-01-01",
@@ -20,22 +20,23 @@ function closeTo(actual, expected) {
   assert.ok(Math.abs(actual - expected) < 0.00001, actual + " should equal " + expected);
 }
 
-test("lump sum principal equals the deposit and both inputs are validated", () => {
-  assert.deepEqual(calculateLumpSum({ contribution: "100,000", taxRate: "20" }), {
-    totalContribution: 100000,
-    errors: {},
-  });
+test("totals add rounded amounts and preserve large whole-won sums", () => {
+  assert.equal(sumWholeWon([null]), null);
+  assert.equal(sumWholeWon([0, null]), 0n);
+  assert.equal(sumWholeWon([100.49, 100.49, null]), 200n);
+  assert.equal(sumWholeWon([1.5, 2.5]), 5n);
+  assert.equal(sumWholeWon([Number.MAX_SAFE_INTEGER, 2]), 9_007_199_254_740_993n);
+});
+
+test("lump sum principal uses the entered deposit amount", () => {
+  const principal = { totalContribution: 100000, errors: {} };
+  assert.deepEqual(calculateLumpSum({ contribution: "100,000" }), principal);
+  assert.deepEqual(calculateLumpSum({ contribution: "100,000", taxRate: "101" }), principal);
   assert.equal(calculateLumpSum({ contribution: "0" }).totalContribution, 0);
 
   const invalidDeposit = calculateLumpSum({ contribution: "1.50" });
   assert.equal(invalidDeposit.totalContribution, null);
   assert.ok(invalidDeposit.errors.contribution);
-
-  for (const taxRate of ["", "-0.1", "100.1", "Infinity"]) {
-    const invalidTax = calculateLumpSum({ contribution: "100,000", taxRate });
-    assert.equal(invalidTax.totalContribution, 100000);
-    assert.ok(invalidTax.errors.taxRate);
-  }
 });
 
 test("three opening-day deposits earn monthly or quarterly interest", () => {
