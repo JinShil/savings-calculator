@@ -42,6 +42,6 @@ test("the same saved inputs produce localized errors and the same payout", () =>
   const invalid = { ...account, endDate: account.startDate, contribution: "-1" };
   assert.deepEqual(calculateAccount(invalid, messages.ko.errors).errors, {
     endDate: "가입일보다 늦은 만기일을 선택해 주세요.",
-    contribution: "월 납입액을 0원 이상의 정수로 입력해 주세요.",
+    contribution: "납입액을 0원 이상의 정수로 입력해 주세요.",
   });
 });

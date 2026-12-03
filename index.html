@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f6f4">
-  <meta name="description" data-i18n="description" data-i18n-attr="content" content="Estimate the maturity payout of savings accounts with monthly deposits in Korean won.">
+  <meta name="description" data-i18n="description" data-i18n-attr="content" content="Estimate the maturity payout of savings accounts with lump-sum or monthly deposits in Korean won.">
   <title data-i18n="title">Savings calculator</title>
   <link rel="icon" href="data:,">
   <link id="site-styles" rel="stylesheet">
@@ -84,7 +84,7 @@
         <caption class="sr-only" data-i18n="caption">Savings account inputs and estimated maturity payouts in Korean won</caption>
         <colgroup>
           <col class="date-col"><col class="date-col"><col class="duration-col">
-          <col class="deposit-col"><col class="rate-col"><col class="method-col">
+          <col class="deposit-type-col"><col class="deposit-col"><col class="rate-col"><col class="method-col">
           <col class="component-col" span="2"><col class="total-col">
         </colgroup>
         <thead role="rowgroup">
@@ -92,7 +92,8 @@
             <th scope="col" data-i18n="startDate">Start date</th>
             <th scope="col" data-i18n="endDate">End date</th>
             <th scope="col" data-i18n="duration">Duration</th>
-            <th scope="col" data-i18n="contribution">Monthly deposit</th>
+            <th scope="col" data-i18n="depositType">Deposit type</th>
+            <th scope="col" data-i18n="contribution">Deposit amount</th>
             <th scope="col" data-i18n="rate">Annual rate</th>
             <th scope="col" data-i18n="compounding">Compounding</th>
             <th scope="col" class="component-cell" data-i18n="totalContribution">Total contribution</th>
@@ -102,7 +103,7 @@
         </thead>
         <tbody id="account-rows" role="rowgroup"></tbody>
         <tbody id="empty-state" role="rowgroup" hidden>
-          <tr role="row"><td role="cell" colspan="9" data-i18n="empty">No accounts yet. Add an account to start an estimate.</td></tr>
+          <tr role="row"><td role="cell" colspan="10" data-i18n="empty">No accounts yet. Add an account to start an estimate.</td></tr>
         </tbody>
       </table>
       <p id="storage-status" class="notice" role="status"></p>
@@ -123,14 +124,6 @@
             </tr>
           </thead>
           <tbody id="breakdown-rows" role="rowgroup"></tbody>
-          <tfoot role="rowgroup">
-            <tr role="row">
-              <th scope="row" role="rowheader" data-i18n="breakdownTotal">Total</th>
-              <td id="breakdown-contribution" role="cell"></td>
-              <td id="breakdown-interest" role="cell"></td>
-              <td class="cumulative-amount" role="cell" colspan="2"></td>
-            </tr>
-          </tfoot>
         </table>
       </div>
       <nav id="breakdown-pages" data-i18n="breakdownPages" data-i18n-attr="aria-label" aria-label="Monthly breakdown pages" hidden>
@@ -163,7 +156,19 @@
       </td>
       <td role="cell">
         <label>
-          <span class="cell-label" data-i18n="contribution">Monthly deposit</span>
+          <span class="cell-label" data-i18n="depositType">Deposit type</span>
+          <span class="select-field">
+            <select name="depositType">
+              <option value="monthly" data-i18n="monthlyDeposit" selected>Monthly</option>
+              <option value="lumpSum" data-i18n="lumpSumDeposit">Lump sum</option>
+            </select>
+          </span>
+        </label>
+        <small class="field-error" hidden></small>
+      </td>
+      <td role="cell">
+        <label>
+          <span class="cell-label" data-i18n="contribution">Deposit amount</span>
           <span class="unit-field">
             <span aria-hidden="true">₩</span>
             <input name="contribution" type="text" inputmode="numeric" autocomplete="off" placeholder="0" required>
@@ -181,7 +186,7 @@
         </label>
         <small class="field-error" hidden></small>
       </td>
-      <td role="cell">
+      <td role="cell" class="compounding-cell">
         <label>
           <span class="cell-label" data-i18n="compounding">Compounding</span>
           <span class="select-field">

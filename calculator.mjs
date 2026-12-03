@@ -41,7 +41,7 @@ function calendarMonth(date) {
   return date.getUTCFullYear() * 12 + date.getUTCMonth();
 }
 
-function accountSchedule(start, end, depositCount, deposit, rate, method) {
+function accountSchedule(start, end, periodCount, depositCount, deposit, rate, method) {
   const monthsPerCredit = creditMonths.get(method);
   const dailyRate = Math.log1p(rate / 365);
   const months = [];
@@ -53,11 +53,12 @@ function accountSchedule(start, end, depositCount, deposit, rate, method) {
   let from = start;
   let finalContribution = 0;
 
-  for (let month = 1; month <= depositCount; month += 1) {
-    balance += deposit;
-    principal += deposit;
-    const nextDeposit = anniversary(start, month);
-    const until = nextDeposit < end ? nextDeposit : end;
+  for (let period = 1; period <= periodCount; period += 1) {
+    const contribution = period <= depositCount ? deposit : 0;
+    balance += contribution;
+    principal += contribution;
+    const nextAnniversary = anniversary(start, period);
+    const until = nextAnniversary < end ? nextAnniversary : end;
     const days = (until - from) / DAY;
     const openingBalance = balance;
     const openingAccrued = accrued;
@@ -76,16 +77,16 @@ function accountSchedule(start, end, depositCount, deposit, rate, method) {
         balance += accrued;
         accrued = 0;
         creditStart = creditEnd;
-        creditEnd = anniversary(start, month + monthsPerCredit);
+        creditEnd = anniversary(start, period + monthsPerCredit);
       }
     }
     const value = balance + accrued;
     if (!(value <= Number.MAX_SAFE_INTEGER)) return null;
 
-    // An interval between deposits can cross one calendar-month boundary.
+    // An interval between anniversaries can cross one calendar-month boundary.
     const nextMonth = new Date(from);
     nextMonth.setUTCMonth(from.getUTCMonth() + 1, 1);
-    finalContribution = deposit;
+    finalContribution = contribution;
     if (nextMonth <= until) {
       let monthValue = value;
       if (nextMonth < until) {
@@ -94,7 +95,7 @@ function accountSchedule(start, end, depositCount, deposit, rate, method) {
           ? openingBalance * Math.exp(daysInMonth * dailyRate)
           : openingBalance + (openingAccrued + interest * (daysInMonth / days));
       }
-      months.push({ month: calendarMonth(from), contribution: deposit, interestToDate: monthValue - principal });
+      months.push({ month: calendarMonth(from), contribution, interestToDate: monthValue - principal });
       finalContribution = 0;
     }
     from = until;
@@ -116,16 +117,21 @@ function accountSchedule(start, end, depositCount, deposit, rate, method) {
   return { monthly, totalInterest, total };
 }
 
-export function calculateAccount({ startDate, endDate, contribution, rate, compounding }, errorText = messages.en.errors) {
+export function calculateAccount(
+  { startDate, endDate, depositType = "monthly", contribution, rate, compounding },
+  errorText = messages.en.errors,
+) {
   const errors = {};
   const start = calendarDate(startDate);
   const end = calendarDate(endDate);
   const deposit = parseWon(contribution);
   const percent = rate.trim() === "" ? NaN : Number(rate);
+  const validDepositType = depositType === "monthly" || depositType === "lumpSum";
 
   if (!start) errors.startDate = errorText.startDate;
   if (!end) errors.endDate = errorText.endDate;
   if (start && end && end <= start) errors.endDate = errorText.dateOrder;
+  if (!validDepositType) errors.depositType = errorText.depositType;
   if (deposit === null) errors.contribution = errorText.contribution;
   if (!Number.isFinite(percent) || percent < 0) errors.rate = errorText.rate;
   if (compounding !== "simple" && compounding !== "daily" && !creditMonths.has(compounding)) {
@@ -134,17 +140,18 @@ export function calculateAccount({ startDate, endDate, contribution, rate, compo
 
   const duration = start && end && end > start ? accountDuration(start, end) : null;
   const result = { duration, monthly: [], totalContribution: null, totalInterest: null, total: null, errors };
-  if (!duration || deposit === null) return result;
+  if (!duration || deposit === null || !validDepositType) return result;
 
-  // Deposits include the opening date and stop before maturity.
-  const depositCount = duration.months + (duration.days > 0 ? 1 : 0);
+  // Both schedules deposit at opening. Monthly deposits continue on anniversaries before maturity.
+  const periodCount = duration.months + (duration.days > 0 ? 1 : 0);
+  const depositCount = depositType === "lumpSum" ? 1 : periodCount;
   const principal = deposit * depositCount;
   if (Number.isSafeInteger(principal)) result.totalContribution = principal;
   else errors.total = errorText.total;
   if (Object.keys(errors).length) return result;
 
   const ratePerYear = deposit === 0 ? 0 : percent / 100;
-  const schedule = accountSchedule(start, end, depositCount, deposit, ratePerYear, compounding);
+  const schedule = accountSchedule(start, end, periodCount, depositCount, deposit, ratePerYear, compounding);
   if (schedule) Object.assign(result, schedule);
   else errors.total = errorText.total;
   return result;

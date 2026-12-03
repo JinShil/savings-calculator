@@ -9,8 +9,6 @@ const storageStatus = document.querySelector("#storage-status");
 const breakdownEmpty = document.querySelector("#breakdown-empty");
 const breakdownScroll = document.querySelector("#breakdown-scroll");
 const breakdownRows = document.querySelector("#breakdown-rows");
-const breakdownContribution = document.querySelector("#breakdown-contribution");
-const breakdownInterest = document.querySelector("#breakdown-interest");
 const breakdownPages = document.querySelector("#breakdown-pages");
 const breakdownPageLabel = document.querySelector("#breakdown-page");
 const breakdownPrevious = document.querySelector("#breakdown-previous");
@@ -116,7 +114,7 @@ function showFeedback(element, message) {
 }
 
 function renderBreakdown() {
-  const { months, firstMonth, lastMonth, totalContribution, totalInterest } = breakdown;
+  const { months, firstMonth, lastMonth } = breakdown;
   const paginated = lastMonth - firstMonth >= monthsPerPage;
   breakdownEmpty.hidden = months.size > 0;
   breakdownScroll.hidden = months.size === 0;
@@ -158,8 +156,6 @@ function renderBreakdown() {
     fragment.append(row);
   }
   breakdownRows.replaceChildren(fragment);
-  breakdownContribution.textContent = won.format(totalContribution);
-  breakdownInterest.textContent = won.format(totalInterest);
   if (paginated) {
     breakdownPrevious.disabled = from === firstMonth;
     breakdownNext.disabled = through === lastMonth;

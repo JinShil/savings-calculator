@@ -2,13 +2,13 @@
 
 [Open the savings calculator](https://jinshil.github.io/savings-calculator).
 
-Estimate the maturity payout of savings accounts with monthly contributions in Korean won. Each row has its own dates, contribution, annual interest rate, and compounding method. The calculator remembers rows in the current browser.
+Estimate savings account payouts in Korean won. Each row has its own dates, deposit type and amount, annual interest rate, and compounding method. The calculator remembers rows in the current browser.
 
 Press Enter to finish editing a field or Escape to restore the value it had when you started editing. Tabbing or clicking away also finishes the edit.
 
 The calculator displays Korean when Korean is the browser’s preferred language and English for all other browser languages.
 
-Contributions begin on the opening date and repeat monthly until maturity. The estimate includes interest earned through the end date, before taxes and fees. The **Monthly breakdown** combines completed estimates from the earliest opening month through the latest maturity month. Each row shows contributions and interest for that month and the cumulative amounts through that month. The totals appear at the bottom.
+Choose **Lump sum** to deposit the amount once on the start date, or **Monthly** to deposit the amount on the start date and each monthly anniversary before maturity. New accounts and saved accounts without a deposit type default to monthly deposits. The estimate includes interest earned through the end date, before taxes and fees. The **Monthly breakdown** combines completed estimates from the earliest opening month through the latest maturity month. Each row shows contributions and interest for that month and the cumulative amounts through that month.
 
 ## Run locally
 

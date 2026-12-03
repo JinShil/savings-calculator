@@ -61,6 +61,24 @@ test("two years of deposits, including a leap day, under each interest method", 
   }
 });
 
+test("one lump-sum deposit earns interest for the entire term under each method", () => {
+  const days = 731;
+  const factors = {
+    simple: 1 + 0.12 * days / 365,
+    daily: (1 + 0.12 / 365) ** days,
+    monthly: 1.01 ** 24,
+    quarterly: 1.03 ** 8,
+    semiannual: 1.06 ** 4,
+    annual: 1.12 ** 2,
+  };
+  for (const [compounding, factor] of Object.entries(factors)) {
+    const result = estimate({ depositType: "lumpSum", startDate: "2024-01-31", endDate: "2026-01-31", compounding });
+    assert.deepEqual(result.errors, {});
+    assert.equal(result.totalContribution, 100000);
+    closeTo(result.total, 100000 * factor);
+  }
+});
+
 test("month-end deposits return to the opening day after February", () => {
   for (const [year, februaryEnd] of [["2024", "29"], ["2025", "28"]]) {
     const startDate = year + "-01-31";
@@ -94,6 +112,24 @@ test("the breakdown splits earned interest at calendar boundaries, including a l
     { month: january, contribution: 10000, interest: 100 },
     { month: january + 1, contribution: 0, interest: 101 },
   ]);
+});
+
+test("the breakdown combines a lump sum with monthly deposits through partial maturity", () => {
+  const lumpSum = estimate({ depositType: "lumpSum", startDate: "2024-01-31", endDate: "2024-03-16" });
+  const january = 2024 * 12;
+  assert.deepEqual(lumpSum.monthly, [
+    { month: january, contribution: 100000, interest: 34 },
+    { month: january + 1, contribution: 0, interest: 999 },
+    { month: january + 2, contribution: 0, interest: 488 },
+  ]);
+
+  const monthly = estimate({
+    depositType: "monthly", startDate: "2024-02-29", endDate: "2024-04-29", contribution: "200", rate: "0",
+  });
+  const { months, totalContribution, totalInterest } = summarizeMonths([lumpSum, monthly]);
+  assert.deepEqual(Array.from(months.values(), month => month.contribution), [100000n, 200n, 200n, 0n]);
+  assert.equal(totalContribution, 100400n);
+  assert.equal(totalInterest, 1521n);
 });
 
 test("cumulative amounts combine overlapping accounts and carry through inactive months", () => {
@@ -150,6 +186,11 @@ test("incomplete or invalid amounts leave the valid duration available", () => {
   assert.equal(zero.totalContribution, 0);
   assert.equal(zero.totalInterest, 0);
   assert.equal(zero.total, 0);
+
+  const invalidType = estimate({ depositType: "unknown" });
+  assert.ok(invalidType.errors.depositType);
+  assert.equal(invalidType.totalContribution, null);
+  assert.equal(invalidType.total, null);
 });
 
 test("fractional won carry forward and unrepresentable totals have a field message", () => {
