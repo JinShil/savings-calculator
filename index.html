@@ -98,7 +98,7 @@
             <th scope="col" data-i18n="contribution">Deposit</th>
             <th scope="col" data-i18n="rate">Annual rate</th>
             <th scope="col" data-i18n="taxRate">Tax rate</th>
-            <th scope="col" data-i18n="compounding">Compounding</th>
+            <th scope="col" data-i18n="compounding">Interest method</th>
             <th scope="col" class="component-cell" data-i18n="totalContribution">Principal</th>
             <th scope="col" class="component-cell" data-i18n="totalInterest">Net interest</th>
             <th scope="col" data-i18n="total">Payout</th>
@@ -113,12 +113,12 @@
     </section>
 
     <section class="breakdown" id="combined-breakdown">
-      <h2 id="breakdown-title" data-i18n="breakdown">Monthly breakdown</h2>
+      <h2 id="breakdown-title" data-i18n="combinedBreakdown">Combined monthly breakdown</h2>
     </section>
   </main>
 
   <template id="breakdown-template">
-    <p id="breakdown-empty" class="notice" data-i18n="breakdownEmpty">Complete an account estimate to see its monthly contributions, interest, and cumulative tax.</p>
+    <p id="breakdown-empty" class="notice" data-i18n="breakdownEmpty">Enter account details to see monthly deposits, net interest, tax to date, and net balances.</p>
     <div id="breakdown-scroll" class="breakdown-scroll" role="region" hidden>
       <table role="table">
         <thead role="rowgroup">
@@ -209,7 +209,7 @@
       </td>
       <td role="cell">
         <label>
-          <span class="cell-label" data-i18n="compounding">Compounding</span>
+          <span class="cell-label" data-i18n="compounding">Interest method</span>
           <span class="select-field">
             <select name="compounding">
               <option value="simple" data-i18n="simple">Simple</option>
