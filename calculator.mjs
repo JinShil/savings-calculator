@@ -15,6 +15,19 @@ export function parseWon(value) {
   return Number.isSafeInteger(amount) ? amount : null;
 }
 
+function parseTaxPercent(value) {
+  const percent = value.trim() === "" ? NaN : Number(value);
+  return percent >= 0 && percent <= 100 ? percent : null;
+}
+
+export function calculateLumpSum({ contribution, taxRate = "15.4" }, errorText = messages.en.errors) {
+  const totalContribution = parseWon(contribution);
+  const errors = {};
+  if (totalContribution === null) errors.contribution = errorText.contribution;
+  if (parseTaxPercent(taxRate) === null) errors.taxRate = errorText.taxRate;
+  return { totalContribution, errors };
+}
+
 function calendarDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000")) return null;
   const date = new Date(value + "T00:00:00Z");
@@ -101,11 +114,16 @@ function accountSchedule(start, end, { periodCount, depositCount, deposit, rate,
     from = until;
   }
 
-  const grossInterest = balance + accrued - principal;
+  // A deposit on the cutoff date adds principal without earning interest yet.
+  const cutoffDeposit = depositCount > periodCount ? deposit : 0;
+  const grossBalance = balance + accrued;
+  if (!(grossBalance + cutoffDeposit <= Number.MAX_SAFE_INTEGER)) return null;
+
+  const grossInterest = grossBalance - principal;
   const netShare = 1 - taxRate;
   const totalInterest = grossInterest * netShare;
   const totalTax = grossInterest * taxRate;
-  months.push({ month: calendarMonth(end), contribution: finalContribution, interestToDate: grossInterest });
+  months.push({ month: calendarMonth(end), contribution: finalContribution + cutoffDeposit, interestToDate: grossInterest });
 
   // Round the running amounts so the displayed months add up to the account totals.
   const roundedInterest = Math.round(totalInterest);
@@ -121,19 +139,21 @@ function accountSchedule(start, end, { periodCount, depositCount, deposit, rate,
     previousTax = cumulativeTax;
     return { month, contribution, interest, tax };
   });
-  return { monthly, totalInterest, totalTax, total: principal + totalInterest };
+  return { monthly, totalInterest, totalTax, total: principal + cutoffDeposit + totalInterest };
 }
 
+// Represent asOfDay at midnight UTC, like the start and end dates.
 export function calculateAccount(
   { startDate, endDate, depositType = "monthly", contribution, rate, taxRate = "15.4", compounding },
   errorText = messages.en.errors,
+  { asOfDay } = {},
 ) {
   const errors = {};
   const start = calendarDate(startDate);
   const end = calendarDate(endDate);
   const deposit = parseWon(contribution);
   const percent = rate.trim() === "" ? NaN : Number(rate);
-  const taxPercent = taxRate.trim() === "" ? NaN : Number(taxRate);
+  const taxPercent = parseTaxPercent(taxRate);
   const validDepositType = depositType === "monthly" || depositType === "lumpSum";
 
   if (!start) errors.startDate = errorText.startDate;
@@ -142,7 +162,7 @@ export function calculateAccount(
   if (!validDepositType) errors.depositType = errorText.depositType;
   if (deposit === null) errors.contribution = errorText.contribution;
   if (!Number.isFinite(percent) || percent < 0) errors.rate = errorText.rate;
-  if (!Number.isFinite(taxPercent) || taxPercent < 0 || taxPercent > 100) errors.taxRate = errorText.taxRate;
+  if (taxPercent === null) errors.taxRate = errorText.taxRate;
   if (compounding !== "simple" && compounding !== "daily" && !creditMonths.has(compounding)) {
     errors.compounding = errorText.compounding;
   }
@@ -151,16 +171,25 @@ export function calculateAccount(
   const result = { duration, monthly: [], totalContribution: null, totalInterest: null, totalTax: null, total: null, errors };
   if (!duration || deposit === null || !validDepositType) return result;
 
-  // Both schedules deposit at opening. Monthly deposits continue on anniversaries before maturity.
-  const periodCount = duration.months + (duration.days > 0 ? 1 : 0);
-  const depositCount = depositType === "lumpSum" ? 1 : periodCount;
+  const cutoff = asOfDay && asOfDay < end ? asOfDay : end;
+  if (cutoff < start) {
+    result.totalContribution = 0;
+    if (!Object.keys(errors).length) Object.assign(result, { totalInterest: 0, totalTax: 0, total: 0 });
+    return result;
+  }
+
+  const elapsed = cutoff === end ? duration : accountDuration(start, cutoff);
+  const periodCount = elapsed.months + (elapsed.days > 0 ? 1 : 0);
+  // Monthly deposits include an anniversary at the cutoff when the account is still open.
+  const depositCount = depositType === "lumpSum" ? 1
+    : periodCount + (cutoff < end && elapsed.days === 0 ? 1 : 0);
   const principal = deposit * depositCount;
   if (Number.isSafeInteger(principal)) result.totalContribution = principal;
   else errors.total = errorText.total;
   if (Object.keys(errors).length) return result;
 
   const ratePerYear = deposit === 0 ? 0 : percent / 100;
-  const schedule = accountSchedule(start, end, {
+  const schedule = accountSchedule(start, cutoff, {
     periodCount, depositCount, deposit, rate: ratePerYear, taxRate: taxPercent / 100, method: compounding,
   });
   if (schedule) Object.assign(result, schedule);

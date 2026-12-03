@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateAccount, summarizeMonths } from "../calculator.mjs";
+import { calculateAccount, calculateLumpSum, summarizeMonths } from "../calculator.mjs";
 
 const example = {
   startDate: "2026-01-01",
@@ -11,13 +11,32 @@ const example = {
   compounding: "monthly",
 };
 
-function estimate(changes = {}) {
-  return calculateAccount({ ...example, ...changes });
+function estimate(changes = {}, asOfDate) {
+  const asOfDay = asOfDate && new Date(asOfDate);
+  return calculateAccount({ ...example, ...changes }, undefined, { asOfDay });
 }
 
 function closeTo(actual, expected) {
   assert.ok(Math.abs(actual - expected) < 0.00001, actual + " should equal " + expected);
 }
+
+test("lump sum principal equals the deposit and both inputs are validated", () => {
+  assert.deepEqual(calculateLumpSum({ contribution: "100,000", taxRate: "20" }), {
+    totalContribution: 100000,
+    errors: {},
+  });
+  assert.equal(calculateLumpSum({ contribution: "0" }).totalContribution, 0);
+
+  const invalidDeposit = calculateLumpSum({ contribution: "1.50" });
+  assert.equal(invalidDeposit.totalContribution, null);
+  assert.ok(invalidDeposit.errors.contribution);
+
+  for (const taxRate of ["", "-0.1", "100.1", "Infinity"]) {
+    const invalidTax = calculateLumpSum({ contribution: "100,000", taxRate });
+    assert.equal(invalidTax.totalContribution, 100000);
+    assert.ok(invalidTax.errors.taxRate);
+  }
+});
 
 test("three opening-day deposits earn monthly or quarterly interest", () => {
   const result = estimate();
@@ -56,6 +75,43 @@ test("maturity includes the unfinished credit period", () => {
   // April and May deposits are held 45 and 15 days of a 91-day quarter.
   closeTo(estimate({ startDate: "2026-04-01", endDate: "2026-05-16", compounding: "quarterly" }).total,
     200000 + 100000 * 0.03 * (45 + 15) / 91);
+});
+
+test("balances to date include only elapsed deposits and after-tax interest", () => {
+  for (const [depositType, principal, grossInterest] of [["monthly", 200000, 2005], ["lumpSum", 100000, 1505]]) {
+    const result = estimate({ depositType, taxRate: "20" }, "2026-02-15");
+    assert.deepEqual(result.duration, { months: 3, days: 0 });
+    assert.equal(result.totalContribution, principal);
+    closeTo(result.totalTax, grossInterest * 0.2);
+    closeTo(result.totalInterest, grossInterest * 0.8);
+    closeTo(result.total, principal + grossInterest * 0.8);
+  }
+});
+
+test("an active account counts the deposit due on its month-end anniversary", () => {
+  const account = { startDate: "2024-01-31", endDate: "2024-03-31" };
+  assert.equal(estimate(account, "2024-02-28").totalContribution, 100000);
+  const anniversary = estimate(account, "2024-02-29");
+  assert.equal(anniversary.totalContribution, 200000);
+  closeTo(anniversary.totalInterest, 1000);
+  closeTo(anniversary.total, 201000);
+
+  const maturity = estimate(account);
+  assert.equal(maturity.totalContribution, 200000);
+  assert.deepEqual(estimate(account, "2024-03-31"), maturity);
+  assert.deepEqual(estimate(account, "2024-04-15"), maturity);
+});
+
+test("balances are zero before opening and include the first deposit on opening day", () => {
+  for (const depositType of ["monthly", "lumpSum"]) {
+    for (const [asOfDate, principal] of [["2025-12-31", 0], ["2026-01-01", 100000]]) {
+      const result = estimate({ depositType }, asOfDate);
+      assert.deepEqual(result.errors, {});
+      assert.equal(result.totalContribution, principal);
+      assert.equal(result.totalInterest, 0);
+      assert.equal(result.total, principal);
+    }
+  }
 });
 
 test("two years of deposits, including a leap day, under each interest method", () => {

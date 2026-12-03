@@ -20,6 +20,7 @@ test("both languages cover the calculator at the project root and its validation
   assert.deepEqual(Object.keys(messages.ko.errors).sort(), Object.keys(messages.en.errors).sort());
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /id="account-rows"/);
+  assert.match(html, /id="lump-sum-rows"/);
   for (const [, key] of html.matchAll(/\bdata-i18n="([^"]+)"/g)) {
     assert.equal(typeof messages.en[key], "string", key);
     assert.match(messages.ko[key], /[가-힣]/, key);

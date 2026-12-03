@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f6f4">
-  <meta name="description" data-i18n="description" data-i18n-attr="content" content="Estimate the maturity payout of savings accounts with lump-sum or monthly deposits in Korean won.">
+  <meta name="description" data-i18n="description" data-i18n-attr="content" content="Track lump sum deposits and estimate monthly savings account balances in Korean won.">
   <title data-i18n="title">Savings calculator</title>
   <link rel="icon" href="data:,">
   <link id="site-styles" rel="stylesheet">
@@ -71,84 +71,78 @@
         <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
         <h1 data-i18n="title">Savings calculator</h1>
       </div>
-      <button id="add-account" type="button"><span aria-hidden="true">+</span> <span data-i18n="addAccount">Add account</span></button>
     </header>
 
-    <section class="accounts" aria-labelledby="accounts-title">
-      <h2 class="sr-only" id="accounts-title" data-i18n="accounts">Your accounts</h2>
-      <noscript>
-        <p class="notice"><span lang="en">Enable JavaScript to enter accounts and calculate payouts.</span><br>
-          <span lang="ko">계좌 정보를 입력하고 만기 수령액을 계산하려면 자바스크립트를 켜 주세요.</span></p>
-      </noscript>
-      <table role="table">
-        <caption class="sr-only" data-i18n="caption">Savings account inputs and estimated maturity payouts in Korean won</caption>
+    <noscript>
+      <p class="notice"><span lang="en">Enable JavaScript to enter accounts and calculate payouts.</span><br>
+        <span lang="ko">계좌 정보를 입력하고 예상 수령액을 계산하려면 자바스크립트를 켜 주세요.</span></p>
+    </noscript>
+
+    <section class="accounts" id="monthly-accounts" aria-labelledby="monthly-title">
+      <header class="accounts-heading">
+        <h2 id="monthly-title" data-i18n="monthlyAccounts">Monthly deposits</h2>
+        <button class="add-account" type="button" aria-describedby="monthly-title"><span aria-hidden="true">+</span> <span data-i18n="addAccount">Add account</span></button>
+      </header>
+      <table role="table" aria-describedby="estimate-date">
+        <caption class="sr-only" data-i18n="monthlyCaption">Monthly savings account inputs and estimated balances to date in Korean won</caption>
         <colgroup>
-          <col class="toggle-col">
           <col class="name-col">
           <col class="date-col"><col class="date-col"><col class="duration-col">
-          <col class="deposit-type-col"><col class="deposit-col"><col class="rate-col" span="2"><col class="method-col">
+          <col class="deposit-col"><col class="rate-col" span="2"><col class="method-col">
           <col class="component-col" span="2"><col>
         </colgroup>
         <thead role="rowgroup">
           <tr role="row">
-            <th scope="col"><span class="sr-only" data-i18n="breakdown">Monthly breakdown</span></th>
             <th scope="col" data-i18n="name">Name</th>
             <th scope="col" data-i18n="startDate">Start date</th>
             <th scope="col" data-i18n="endDate">End date</th>
             <th scope="col" data-i18n="duration">Duration</th>
-            <th scope="col" data-i18n="depositType">Deposit type</th>
             <th scope="col" data-i18n="contribution">Deposit</th>
             <th scope="col" data-i18n="rate">Annual rate</th>
             <th scope="col" data-i18n="taxRate">Tax rate</th>
             <th scope="col" data-i18n="compounding">Interest method</th>
             <th scope="col" class="component-cell" data-i18n="totalContribution">Principal</th>
             <th scope="col" class="component-cell" data-i18n="totalInterest">Net interest</th>
-            <th scope="col" data-i18n="total">Payout</th>
+            <th scope="col" class="account-total-cell" data-i18n="total">Payout</th>
           </tr>
         </thead>
-        <tbody id="account-rows" role="rowgroup"></tbody>
-        <tbody id="empty-state" role="rowgroup" hidden>
-          <tr role="row"><td role="cell" colspan="13" data-i18n="empty">No accounts yet. Add an account to start an estimate.</td></tr>
+        <tbody class="account-rows" id="account-rows" role="rowgroup"></tbody>
+        <tbody class="empty-state" role="rowgroup" hidden>
+          <tr role="row"><td role="cell" colspan="11" data-i18n="empty">No accounts yet.</td></tr>
         </tbody>
       </table>
-      <p id="storage-status" class="notice" role="status"></p>
+      <p id="estimate-date" class="notice"></p>
     </section>
 
-    <section class="breakdown" id="combined-breakdown">
-      <h2 id="breakdown-title" data-i18n="combinedBreakdown">Combined monthly breakdown</h2>
-    </section>
-  </main>
-
-  <template id="breakdown-template">
-    <p id="breakdown-empty" class="notice" data-i18n="breakdownEmpty">Enter account details to see monthly deposits, net interest, tax to date, and net balances.</p>
-    <div id="breakdown-scroll" class="breakdown-scroll" role="region" hidden>
+    <section class="accounts" id="lump-sum-accounts" aria-labelledby="lump-sum-title">
+      <header class="accounts-heading">
+        <h2 id="lump-sum-title" data-i18n="lumpSumAccounts">Lump sum deposits</h2>
+        <button class="add-account" type="button" aria-describedby="lump-sum-title"><span aria-hidden="true">+</span> <span data-i18n="addAccount">Add account</span></button>
+      </header>
       <table role="table">
+        <caption class="sr-only" data-i18n="lumpSumCaption">Lump sum deposits and principal amounts in Korean won</caption>
+        <colgroup>
+          <col class="name-col"><col class="deposit-col"><col class="rate-col"><col>
+        </colgroup>
         <thead role="rowgroup">
           <tr role="row">
-            <th scope="col" role="columnheader" data-i18n="month">Month</th>
-            <th scope="col" role="columnheader" data-i18n="monthlyContribution">Deposits</th>
-            <th scope="col" role="columnheader" data-i18n="monthlyInterest">Net interest</th>
-            <th scope="col" role="columnheader" class="cumulative-amount" data-i18n="cumulativeContribution">Deposits to date</th>
-            <th scope="col" role="columnheader" class="cumulative-amount" data-i18n="cumulativeInterest">Net interest to date</th>
-            <th scope="col" role="columnheader" class="cumulative-amount" data-i18n="cumulativeTax">Tax to date</th>
-            <th scope="col" role="columnheader" class="cumulative-amount" data-i18n="cumulativeBalance">Net balance</th>
+            <th scope="col" data-i18n="name">Name</th>
+            <th scope="col" data-i18n="contribution">Deposit</th>
+            <th scope="col" data-i18n="taxRate">Tax rate</th>
+            <th scope="col" class="account-total-cell" data-i18n="totalContribution">Principal</th>
           </tr>
         </thead>
-        <tbody id="breakdown-rows" role="rowgroup"></tbody>
+        <tbody class="account-rows" id="lump-sum-rows" role="rowgroup"></tbody>
+        <tbody class="empty-state" role="rowgroup" hidden>
+          <tr role="row"><td role="cell" colspan="4" data-i18n="empty">No accounts yet.</td></tr>
+        </tbody>
       </table>
-    </div>
-    <nav id="breakdown-pages" class="breakdown-pages" data-i18n="breakdownPages" data-i18n-attr="aria-label" aria-label="Monthly breakdown pages" hidden>
-      <button id="breakdown-previous" type="button" data-i18n="previousMonths">Previous months</button>
-      <span id="breakdown-page" aria-live="polite"></span>
-      <button id="breakdown-next" type="button" data-i18n="nextMonths">Next months</button>
-    </nav>
-  </template>
+    </section>
+    <p id="storage-status" class="notice" role="status"></p>
+  </main>
 
   <template id="account-template">
     <tr class="account-row" role="row">
-      <td class="account-toggle-cell" role="cell">
-        <button class="account-toggle" type="button" aria-expanded="false"></button>
-      </td>
       <td class="account-name-cell" role="cell">
         <label>
           <span class="cell-label" data-i18n="name">Name</span>
@@ -172,18 +166,6 @@
       <td role="cell">
         <span class="cell-label" aria-hidden="true" data-i18n="duration">Duration</span>
         <span class="duration result" data-result="duration">—</span>
-      </td>
-      <td role="cell">
-        <label>
-          <span class="cell-label" data-i18n="depositType">Deposit type</span>
-          <span class="select-field">
-            <select name="depositType">
-              <option value="monthly" data-i18n="monthlyDeposit" selected>Monthly</option>
-              <option value="lumpSum" data-i18n="lumpSumDeposit">Lump sum</option>
-            </select>
-          </span>
-        </label>
-        <small class="field-error" hidden></small>
       </td>
       <td role="cell">
         <label>
@@ -215,7 +197,7 @@
         </label>
         <small class="field-error" hidden></small>
       </td>
-      <td role="cell">
+      <td role="cell" class="method-cell">
         <label>
           <span class="cell-label" data-i18n="compounding">Interest method</span>
           <span class="select-field">
@@ -239,20 +221,51 @@
         <span class="cell-label" aria-hidden="true" data-i18n="totalInterest">Net interest</span>
         <output class="result component" data-result="totalInterest" aria-live="off">—</output>
       </td>
-      <td role="cell" class="payout-cell">
+      <td role="cell" class="account-total-cell">
         <span class="cell-label" aria-hidden="true" data-i18n="total">Payout</span>
-        <div class="payout">
+        <div class="account-total">
           <output class="result" data-result="total">—</output>
           <button class="remove-account" type="button"><span aria-hidden="true">×</span></button>
         </div>
         <small class="field-error" data-result="error" hidden></small>
       </td>
     </tr>
-    <tr class="account-details" role="row" hidden>
-      <td role="cell" colspan="13">
-        <section class="breakdown">
-          <h3 data-i18n="breakdown">Monthly breakdown</h3>
-        </section>
+  </template>
+
+  <template id="lump-sum-template">
+    <tr class="account-row" role="row">
+      <td class="account-name-cell" role="cell">
+        <label>
+          <span class="cell-label" data-i18n="name">Name</span>
+          <input name="name" type="text" autocomplete="off">
+        </label>
+      </td>
+      <td role="cell">
+        <label>
+          <span class="cell-label" data-i18n="contribution">Deposit</span>
+          <span class="unit-field">
+            <span aria-hidden="true">₩</span>
+            <input name="contribution" type="text" inputmode="numeric" autocomplete="off" placeholder="0" required>
+          </span>
+        </label>
+        <small class="field-error" hidden></small>
+      </td>
+      <td role="cell">
+        <label>
+          <span class="cell-label" data-i18n="taxRate">Tax rate</span>
+          <span class="unit-field">
+            <input name="taxRate" type="number" inputmode="decimal" min="0" max="100" step="any" value="15.4" required>
+            <span aria-hidden="true">%</span>
+          </span>
+        </label>
+        <small class="field-error" hidden></small>
+      </td>
+      <td role="cell" class="account-total-cell">
+        <span class="cell-label" aria-hidden="true" data-i18n="totalContribution">Principal</span>
+        <div class="account-total">
+          <output class="result" data-result="totalContribution">—</output>
+          <button class="remove-account" type="button"><span aria-hidden="true">×</span></button>
+        </div>
       </td>
     </tr>
   </template>
