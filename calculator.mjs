@@ -41,7 +41,7 @@ function calendarMonth(date) {
   return date.getUTCFullYear() * 12 + date.getUTCMonth();
 }
 
-function accountSchedule(start, end, periodCount, depositCount, deposit, rate, method) {
+function accountSchedule(start, end, { periodCount, depositCount, deposit, rate, taxRate, method }) {
   const monthsPerCredit = creditMonths.get(method);
   const dailyRate = Math.log1p(rate / 365);
   const months = [];
@@ -101,24 +101,31 @@ function accountSchedule(start, end, periodCount, depositCount, deposit, rate, m
     from = until;
   }
 
-  const total = balance + accrued;
-  const totalInterest = total - principal;
-  months.push({ month: calendarMonth(end), contribution: finalContribution, interestToDate: totalInterest });
+  const grossInterest = balance + accrued - principal;
+  const netShare = 1 - taxRate;
+  const totalInterest = grossInterest * netShare;
+  const totalTax = grossInterest * taxRate;
+  months.push({ month: calendarMonth(end), contribution: finalContribution, interestToDate: grossInterest });
 
-  // Round the running interest so the displayed months add up to the account total.
-  const roundedTotal = Math.round(totalInterest);
-  let roundedPrevious = 0;
+  // Round the running amounts so the displayed months add up to the account totals.
+  const roundedInterest = Math.round(totalInterest);
+  const roundedTax = Math.round(totalTax);
+  let previousInterest = 0;
+  let previousTax = 0;
   const monthly = months.map(({ month, contribution, interestToDate }) => {
-    const rounded = Math.max(roundedPrevious, Math.min(roundedTotal, Math.round(interestToDate)));
-    const interest = rounded - roundedPrevious;
-    roundedPrevious = rounded;
-    return { month, contribution, interest };
+    const cumulativeInterest = Math.max(previousInterest, Math.min(roundedInterest, Math.round(interestToDate * netShare)));
+    const cumulativeTax = Math.max(previousTax, Math.min(roundedTax, Math.round(interestToDate * taxRate)));
+    const interest = cumulativeInterest - previousInterest;
+    const tax = cumulativeTax - previousTax;
+    previousInterest = cumulativeInterest;
+    previousTax = cumulativeTax;
+    return { month, contribution, interest, tax };
   });
-  return { monthly, totalInterest, total };
+  return { monthly, totalInterest, totalTax, total: principal + totalInterest };
 }
 
 export function calculateAccount(
-  { startDate, endDate, depositType = "monthly", contribution, rate, compounding },
+  { startDate, endDate, depositType = "monthly", contribution, rate, taxRate = "15.4", compounding },
   errorText = messages.en.errors,
 ) {
   const errors = {};
@@ -126,6 +133,7 @@ export function calculateAccount(
   const end = calendarDate(endDate);
   const deposit = parseWon(contribution);
   const percent = rate.trim() === "" ? NaN : Number(rate);
+  const taxPercent = taxRate.trim() === "" ? NaN : Number(taxRate);
   const validDepositType = depositType === "monthly" || depositType === "lumpSum";
 
   if (!start) errors.startDate = errorText.startDate;
@@ -134,12 +142,13 @@ export function calculateAccount(
   if (!validDepositType) errors.depositType = errorText.depositType;
   if (deposit === null) errors.contribution = errorText.contribution;
   if (!Number.isFinite(percent) || percent < 0) errors.rate = errorText.rate;
+  if (!Number.isFinite(taxPercent) || taxPercent < 0 || taxPercent > 100) errors.taxRate = errorText.taxRate;
   if (compounding !== "simple" && compounding !== "daily" && !creditMonths.has(compounding)) {
     errors.compounding = errorText.compounding;
   }
 
   const duration = start && end && end > start ? accountDuration(start, end) : null;
-  const result = { duration, monthly: [], totalContribution: null, totalInterest: null, total: null, errors };
+  const result = { duration, monthly: [], totalContribution: null, totalInterest: null, totalTax: null, total: null, errors };
   if (!duration || deposit === null || !validDepositType) return result;
 
   // Both schedules deposit at opening. Monthly deposits continue on anniversaries before maturity.
@@ -151,7 +160,9 @@ export function calculateAccount(
   if (Object.keys(errors).length) return result;
 
   const ratePerYear = deposit === 0 ? 0 : percent / 100;
-  const schedule = accountSchedule(start, end, periodCount, depositCount, deposit, ratePerYear, compounding);
+  const schedule = accountSchedule(start, end, {
+    periodCount, depositCount, deposit, rate: ratePerYear, taxRate: taxPercent / 100, method: compounding,
+  });
   if (schedule) Object.assign(result, schedule);
   else errors.total = errorText.total;
   return result;
@@ -166,23 +177,27 @@ export function summarizeMonths(accounts) {
     if (!monthly.length) continue;
     firstMonth = Math.min(firstMonth, monthly[0].month);
     lastMonth = Math.max(lastMonth, monthly.at(-1).month);
-    for (const { month, contribution, interest } of monthly) {
-      const values = months.get(month) ?? { contribution: 0n, interest: 0n };
+    for (const { month, contribution, interest, tax = 0 } of monthly) {
+      const values = months.get(month) ?? { contribution: 0n, interest: 0n, tax: 0n };
       values.contribution += BigInt(contribution);
       values.interest += BigInt(interest);
+      values.tax += BigInt(tax);
       months.set(month, values);
     }
   }
 
   let totalContribution = 0n;
   let totalInterest = 0n;
+  let totalTax = 0n;
   for (let month = firstMonth; month <= lastMonth; month += 1) {
-    const values = months.get(month) ?? { contribution: 0n, interest: 0n };
+    const values = months.get(month) ?? { contribution: 0n, interest: 0n, tax: 0n };
     totalContribution += values.contribution;
     totalInterest += values.interest;
+    totalTax += values.tax;
     values.cumulativeContribution = totalContribution;
     values.cumulativeInterest = totalInterest;
+    values.cumulativeTax = totalTax;
     months.set(month, values);
   }
-  return { months, firstMonth, lastMonth, totalContribution, totalInterest };
+  return { months, firstMonth, lastMonth, totalContribution, totalInterest, totalTax };
 }

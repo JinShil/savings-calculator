@@ -39,9 +39,10 @@ test("calendar durations use each language’s units and word order", () => {
 test("the same saved inputs produce localized errors and the same payout", () => {
   const account = { startDate: "2026-01-01", endDate: "2026-04-01", contribution: "100,000", rate: "12", compounding: "monthly" };
   assert.deepEqual(calculateAccount(account, messages.ko.errors), calculateAccount(account));
-  const invalid = { ...account, endDate: account.startDate, contribution: "-1" };
+  const invalid = { ...account, endDate: account.startDate, contribution: "-1", taxRate: "101" };
   assert.deepEqual(calculateAccount(invalid, messages.ko.errors).errors, {
     endDate: "가입일보다 늦은 만기일을 선택해 주세요.",
     contribution: "납입액을 0원 이상의 정수로 입력해 주세요.",
+    taxRate: "세율을 0% 이상 100% 이하로 입력해 주세요.",
   });
 });

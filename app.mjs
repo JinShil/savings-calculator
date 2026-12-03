@@ -18,7 +18,7 @@ const committedAccounts = new WeakMap();
 const estimates = new WeakMap();
 const won = new Intl.NumberFormat("ko-KR", { style: "currency", currency: "KRW" });
 const wholeNumber = new Intl.NumberFormat("ko-KR");
-const fieldLabels = { contribution: "contributionLabel", rate: "rateLabel" };
+const fieldLabels = { contribution: "contributionLabel", rate: "rateLabel", taxRate: "taxRateLabel" };
 const monthsPerPage = 120;
 let copy;
 let formatDuration;
@@ -141,13 +141,16 @@ function renderBreakdown() {
     const monthLabel = document.createElement("span");
     monthLabel.className = "breakdown-month";
     monthLabel.textContent = formatMonth.format(date);
-    const cumulativeLabel = document.createElement("span");
-    cumulativeLabel.className = "breakdown-cumulative-label";
-    cumulativeLabel.setAttribute("aria-hidden", "true");
-    cumulativeLabel.textContent = copy.cumulative;
-    heading.append(monthLabel, cumulativeLabel);
+    heading.append(monthLabel);
+    for (const label of [copy.cumulative, copy.cumulativeTax]) {
+      const cumulativeLabel = document.createElement("span");
+      cumulativeLabel.className = "breakdown-cumulative-label";
+      cumulativeLabel.setAttribute("aria-hidden", "true");
+      cumulativeLabel.textContent = label;
+      heading.append(cumulativeLabel);
+    }
     row.append(heading);
-    for (const field of ["contribution", "interest", "cumulativeContribution", "cumulativeInterest"]) {
+    for (const field of ["contribution", "interest", "cumulativeContribution", "cumulativeInterest", "cumulativeTax"]) {
       const cell = row.insertCell();
       cell.setAttribute("role", "cell");
       if (field.startsWith("cumulative")) cell.className = "cumulative-amount";

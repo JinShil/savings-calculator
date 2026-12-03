@@ -7,6 +7,7 @@ const example = {
   endDate: "2026-04-01",
   contribution: "100,000",
   rate: "12",
+  taxRate: "0",
   compounding: "monthly",
 };
 
@@ -29,6 +30,21 @@ test("three opening-day deposits earn monthly or quarterly interest", () => {
   const noInterest = estimate({ rate: "0" });
   assert.equal(noInterest.totalInterest, 0);
   assert.equal(noInterest.total, noInterest.totalContribution);
+});
+
+test("the default tax applies to compounded interest through maturity", () => {
+  const result = estimate({ taxRate: undefined });
+  assert.equal(result.totalContribution, 300000);
+  closeTo(result.totalTax, 6040.1 * 0.154);
+  closeTo(result.totalInterest, 6040.1 * 0.846);
+  closeTo(result.total, 300000 + 6040.1 * 0.846);
+  assert.deepEqual(result.monthly.map(month => month.tax), [154, 310, 466, 0]);
+  assert.deepEqual(result.monthly.map(month => month.interest), [846, 1700, 2564, 0]);
+
+  const allTaxed = estimate({ taxRate: "100" });
+  closeTo(allTaxed.totalTax, 6040.1);
+  assert.equal(allTaxed.totalInterest, 0);
+  assert.equal(allTaxed.total, allTaxed.totalContribution);
 });
 
 test("maturity includes the unfinished credit period", () => {
@@ -101,16 +117,16 @@ test("the breakdown splits earned interest at calendar boundaries, including a l
   const january = 2024 * 12;
   // January earns one day of the first period. February includes the next deposit on leap day.
   assert.deepEqual(result.monthly, [
-    { month: january, contribution: 100000, interest: 34 },
-    { month: january + 1, contribution: 100000, interest: 1031 },
-    { month: january + 2, contribution: 0, interest: 1880 },
+    { month: january, contribution: 100000, interest: 34, tax: 0 },
+    { month: january + 1, contribution: 100000, interest: 1031, tax: 0 },
+    { month: january + 2, contribution: 0, interest: 1880, tax: 0 },
   ]);
   assert.equal(result.monthly.reduce((sum, row) => sum + row.interest, 0), Math.round(result.totalInterest));
 
   const daily = estimate({ startDate: "2024-01-31", endDate: "2024-02-02", contribution: "10,000", rate: "365", compounding: "daily" });
   assert.deepEqual(daily.monthly, [
-    { month: january, contribution: 10000, interest: 100 },
-    { month: january + 1, contribution: 0, interest: 101 },
+    { month: january, contribution: 10000, interest: 100, tax: 0 },
+    { month: january + 1, contribution: 0, interest: 101, tax: 0 },
   ]);
 });
 
@@ -118,9 +134,9 @@ test("the breakdown combines a lump sum with monthly deposits through partial ma
   const lumpSum = estimate({ depositType: "lumpSum", startDate: "2024-01-31", endDate: "2024-03-16" });
   const january = 2024 * 12;
   assert.deepEqual(lumpSum.monthly, [
-    { month: january, contribution: 100000, interest: 34 },
-    { month: january + 1, contribution: 0, interest: 999 },
-    { month: january + 2, contribution: 0, interest: 488 },
+    { month: january, contribution: 100000, interest: 34, tax: 0 },
+    { month: january + 1, contribution: 0, interest: 999, tax: 0 },
+    { month: january + 2, contribution: 0, interest: 488, tax: 0 },
   ]);
 
   const monthly = estimate({
@@ -132,6 +148,14 @@ test("the breakdown combines a lump sum with monthly deposits through partial ma
   assert.equal(totalInterest, 1521n);
 });
 
+test("cumulative tax combines accounts with different tax rates", () => {
+  const monthly = estimate({ taxRate: "15.4" });
+  const lumpSum = estimate({ depositType: "lumpSum", startDate: "2026-02-01", taxRate: "25" });
+  const { months, totalTax } = summarizeMonths([monthly, lumpSum]);
+  assert.deepEqual(Array.from(months.values(), month => month.cumulativeTax), [154n, 714n, 1433n, 1433n]);
+  assert.equal(totalTax, 1433n);
+});
+
 test("cumulative amounts combine overlapping accounts and carry through inactive months", () => {
   const first = estimate();
   const second = estimate({ startDate: "2026-03-15", endDate: "2026-03-30", contribution: "7", rate: "0" });
@@ -141,16 +165,19 @@ test("cumulative amounts combine overlapping accounts and carry through inactive
   assert.equal(firstMonth, 2026 * 12);
   assert.equal(lastMonth, 2026 * 12 + 5);
   assert.deepEqual(months.get(firstMonth + 2), {
-    contribution: 100007n, interest: 3030n, cumulativeContribution: 300007n, cumulativeInterest: 6040n,
+    contribution: 100007n, interest: 3030n, tax: 0n,
+    cumulativeContribution: 300007n, cumulativeInterest: 6040n, cumulativeTax: 0n,
   });
   // April is the first account's maturity month and May falls between accounts.
   for (const month of [firstMonth + 3, firstMonth + 4]) {
     assert.deepEqual(months.get(month), {
-      contribution: 0n, interest: 0n, cumulativeContribution: 300007n, cumulativeInterest: 6040n,
+      contribution: 0n, interest: 0n, tax: 0n,
+      cumulativeContribution: 300007n, cumulativeInterest: 6040n, cumulativeTax: 0n,
     });
   }
   assert.deepEqual(months.get(lastMonth), {
-    contribution: 3n, interest: 0n, cumulativeContribution: totalContribution, cumulativeInterest: totalInterest,
+    contribution: 3n, interest: 0n, tax: 0n,
+    cumulativeContribution: totalContribution, cumulativeInterest: totalInterest, cumulativeTax: 0n,
   });
   assert.equal(totalContribution, 300010n);
   assert.equal(totalInterest, 6040n);
@@ -173,12 +200,15 @@ test("dates are complete calendar dates and maturity follows opening", () => {
 test("incomplete or invalid amounts leave the valid duration available", () => {
   for (const [field, value] of [
     ["contribution", ""], ["contribution", "-1"], ["contribution", "0.50"], ["contribution", "1,00"],
-    ["rate", ""], ["rate", "-1"], ["rate", "Infinity"], ["compounding", "unknown"],
+    ["rate", ""], ["rate", "-1"], ["rate", "Infinity"],
+    ["taxRate", ""], ["taxRate", "-0.1"], ["taxRate", "100.1"], ["taxRate", "Infinity"],
+    ["compounding", "unknown"],
   ]) {
     const result = estimate({ [field]: value });
     assert.deepEqual(result.duration, { months: 3, days: 0 });
     assert.equal(result.totalContribution, field === "contribution" ? null : 300000);
     assert.equal(result.totalInterest, null);
+    assert.equal(result.totalTax, null);
     assert.equal(result.total, null);
     assert.ok(result.errors[field]);
   }
