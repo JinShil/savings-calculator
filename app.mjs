@@ -119,18 +119,33 @@ function showFeedback(element, message) {
   element.hidden = !message;
 }
 
-function createBreakdown(panel, idPrefix = "") {
+function createBreakdown(panel, { idPrefix = "", paginate = false } = {}) {
   const content = breakdownTemplate.content.cloneNode(true);
   const view = {
     empty: content.querySelector("#breakdown-empty"),
     scroll: content.querySelector("#breakdown-scroll"),
     rows: content.querySelector("#breakdown-rows"),
-    pages: content.querySelector("#breakdown-pages"),
-    pageLabel: content.querySelector("#breakdown-page"),
-    previous: content.querySelector("#breakdown-previous"),
-    next: content.querySelector("#breakdown-next"),
-    page: 0,
   };
+  const pages = content.querySelector("#breakdown-pages");
+  if (paginate) {
+    const pagination = {
+      pages,
+      pageLabel: pages.querySelector("#breakdown-page"),
+      previous: pages.querySelector("#breakdown-previous"),
+      next: pages.querySelector("#breakdown-next"),
+      page: 0,
+    };
+    view.pagination = pagination;
+    for (const [button, offset] of [[pagination.previous, -1], [pagination.next, 1]]) {
+      button.addEventListener("click", () => {
+        pagination.page += offset;
+        view.scroll.scrollTop = 0;
+        renderBreakdown(view);
+      });
+    }
+  } else {
+    pages.remove();
+  }
   if (idPrefix) {
     for (const element of content.querySelectorAll("[id]")) {
       element.id = idPrefix + "-" + element.id;
@@ -138,31 +153,25 @@ function createBreakdown(panel, idPrefix = "") {
   }
   view.scroll.setAttribute("aria-labelledby", panel.firstElementChild.id);
   panel.append(content);
-  for (const [button, offset] of [[view.previous, -1], [view.next, 1]]) {
-    button.addEventListener("click", () => {
-      view.page += offset;
-      view.scroll.scrollTop = 0;
-      renderBreakdown(view);
-    });
-  }
   return view;
 }
 
 function renderBreakdown(view) {
   const { months, firstMonth, lastMonth } = view.summary;
-  const paginated = lastMonth - firstMonth >= monthsPerPage;
+  const { pagination } = view;
+  const paginated = Boolean(pagination) && lastMonth - firstMonth >= monthsPerPage;
   view.empty.hidden = months.size > 0;
   view.scroll.hidden = months.size === 0;
   view.scroll.classList.toggle("paginated", paginated);
   view.scroll.tabIndex = paginated ? 0 : -1;
-  view.pages.hidden = !paginated;
+  if (pagination) pagination.pages.hidden = !paginated;
   if (!months.size) {
     view.rows.replaceChildren();
     return;
   }
 
-  const from = firstMonth + view.page * monthsPerPage;
-  const through = Math.min(lastMonth, from + monthsPerPage - 1);
+  const from = paginated ? firstMonth + pagination.page * monthsPerPage : firstMonth;
+  const through = paginated ? Math.min(lastMonth, from + monthsPerPage - 1) : lastMonth;
   const fragment = document.createDocumentFragment();
   const date = new Date(0);
   for (let month = from; month <= through; month += 1) {
@@ -197,17 +206,18 @@ function renderBreakdown(view) {
   }
   view.rows.replaceChildren(fragment);
   if (paginated) {
-    view.previous.disabled = from === firstMonth;
-    view.next.disabled = through === lastMonth;
-    view.pageLabel.textContent = view.rows.firstElementChild.querySelector(".breakdown-month").textContent
+    pagination.previous.disabled = from === firstMonth;
+    pagination.next.disabled = through === lastMonth;
+    pagination.pageLabel.textContent = view.rows.firstElementChild.querySelector(".breakdown-month").textContent
       + " – " + view.rows.lastElementChild.querySelector(".breakdown-month").textContent;
   }
 }
 
 function updateBreakdown(view, accounts) {
   const updated = summarizeMonths(accounts);
-  if (updated.firstMonth !== view.summary?.firstMonth || updated.lastMonth !== view.summary?.lastMonth) {
-    view.page = 0;
+  const rangeChanged = updated.firstMonth !== view.summary?.firstMonth || updated.lastMonth !== view.summary?.lastMonth;
+  if (view.pagination && rangeChanged) {
+    view.pagination.page = 0;
     view.scroll.scrollTop = 0;
   }
   view.summary = updated;
@@ -279,7 +289,7 @@ function toggleAccountBreakdown(button) {
   const detail = accountDetails.get(row);
   const opening = detail.row.hidden;
   if (opening) {
-    detail.breakdown ??= createBreakdown(detail.panel, detail.panel.id);
+    detail.breakdown ??= createBreakdown(detail.panel, { idPrefix: detail.panel.id, paginate: true });
     updateBreakdown(detail.breakdown, [estimates.get(row)]);
   }
   detail.row.hidden = !opening;
