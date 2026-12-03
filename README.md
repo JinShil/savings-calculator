@@ -10,7 +10,7 @@ The calculator displays Korean when Korean is the browser’s preferred language
 
 Choose **Lump sum** to deposit the amount once on the start date, or **Monthly** to deposit the amount on the start date and each monthly anniversary before maturity. New accounts and saved accounts without a deposit type default to monthly deposits.
 
-The tax rate defaults to 15.4%. The calculator accrues interest through maturity and deducts the estimated tax on that interest from the payout. The estimate is before fees. The **Monthly breakdown** combines contributions, after-tax interest, and cumulative estimated tax across completed accounts.
+The tax rate defaults to 15.4%. The calculator accrues interest through maturity and deducts the estimated tax on that interest from the payout. The estimate is before fees. The **Monthly breakdown** combines contributions, after-tax interest, and cumulative estimated tax across completed accounts. Each month's net balance adds deposits to date and net interest to date. Use the arrow at the left of an account to open its own monthly breakdown.
 
 ## Run locally
 

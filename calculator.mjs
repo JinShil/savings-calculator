@@ -197,6 +197,7 @@ export function summarizeMonths(accounts) {
     values.cumulativeContribution = totalContribution;
     values.cumulativeInterest = totalInterest;
     values.cumulativeTax = totalTax;
+    values.cumulativeBalance = totalContribution + totalInterest;
     months.set(month, values);
   }
   return { months, firstMonth, lastMonth, totalContribution, totalInterest, totalTax };

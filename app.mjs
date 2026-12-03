@@ -3,31 +3,30 @@ import { browserLanguage, durationFormatter, localizeDocument, messages } from "
 
 const rows = document.querySelector("#account-rows");
 const template = document.querySelector("#account-template");
+const breakdownTemplate = document.querySelector("#breakdown-template");
 const emptyState = document.querySelector("#empty-state");
 const addButton = document.querySelector("#add-account");
 const storageStatus = document.querySelector("#storage-status");
-const breakdownEmpty = document.querySelector("#breakdown-empty");
-const breakdownScroll = document.querySelector("#breakdown-scroll");
-const breakdownRows = document.querySelector("#breakdown-rows");
-const breakdownPages = document.querySelector("#breakdown-pages");
-const breakdownPageLabel = document.querySelector("#breakdown-page");
-const breakdownPrevious = document.querySelector("#breakdown-previous");
-const breakdownNext = document.querySelector("#breakdown-next");
 const storageKey = "savings-calculator.accounts.v1";
 const committedAccounts = new WeakMap();
+const accountDetails = new WeakMap();
 const estimates = new WeakMap();
 const won = new Intl.NumberFormat("ko-KR", { style: "currency", currency: "KRW" });
 const wholeNumber = new Intl.NumberFormat("ko-KR");
 const fieldLabels = { contribution: "contributionLabel", rate: "rateLabel", taxRate: "taxRateLabel" };
 const monthsPerPage = 120;
+const combinedBreakdown = createBreakdown(document.querySelector("#combined-breakdown"));
 let copy;
 let formatDuration;
 let formatMonth;
 let storageState = "saved";
 let edit = null;
-let breakdown;
-let breakdownPage = 0;
-let breakdownQueued = false;
+let nextAccountId = 0;
+let combinedBreakdownQueued = false;
+
+function accountRows() {
+  return Array.from(rows.querySelectorAll(":scope > .account-row"));
+}
 
 function readAccount(row) {
   return Object.fromEntries(Array.from(row.querySelectorAll("[name]"), field => [field.name, field.value]));
@@ -41,7 +40,7 @@ function showStorageState(state) {
 
 function saveAccounts() {
   try {
-    const accounts = Array.from(rows.rows, row => committedAccounts.get(row));
+    const accounts = accountRows().map(row => committedAccounts.get(row));
     localStorage.setItem(storageKey, JSON.stringify(accounts));
     showStorageState("saved");
   } catch {
@@ -103,6 +102,11 @@ function labelRow(row, index) {
   for (const output of row.querySelectorAll("output[data-result]")) {
     output.setAttribute("aria-label", copy.fieldLabel(copy[output.dataset.result], number));
   }
+  const toggle = row.querySelector(".account-toggle");
+  const breakdownLabel = copy.fieldLabel(copy.breakdown, number);
+  toggle.title = breakdownLabel;
+  toggle.setAttribute("aria-label", breakdownLabel);
+  accountDetails.get(row).panel.firstElementChild.textContent = breakdownLabel;
   const remove = row.querySelector(".remove-account");
   remove.title = copy.removeAccount(number);
   remove.setAttribute("aria-label", remove.title);
@@ -113,20 +117,49 @@ function showFeedback(element, message) {
   element.hidden = !message;
 }
 
-function renderBreakdown() {
-  const { months, firstMonth, lastMonth } = breakdown;
+function createBreakdown(panel, idPrefix = "") {
+  const content = breakdownTemplate.content.cloneNode(true);
+  const view = {
+    empty: content.querySelector("#breakdown-empty"),
+    scroll: content.querySelector("#breakdown-scroll"),
+    rows: content.querySelector("#breakdown-rows"),
+    pages: content.querySelector("#breakdown-pages"),
+    pageLabel: content.querySelector("#breakdown-page"),
+    previous: content.querySelector("#breakdown-previous"),
+    next: content.querySelector("#breakdown-next"),
+    page: 0,
+  };
+  if (idPrefix) {
+    for (const element of content.querySelectorAll("[id]")) {
+      element.id = idPrefix + "-" + element.id;
+    }
+  }
+  view.scroll.setAttribute("aria-labelledby", panel.firstElementChild.id);
+  panel.append(content);
+  for (const [button, offset] of [[view.previous, -1], [view.next, 1]]) {
+    button.addEventListener("click", () => {
+      view.page += offset;
+      view.scroll.scrollTop = 0;
+      renderBreakdown(view);
+    });
+  }
+  return view;
+}
+
+function renderBreakdown(view) {
+  const { months, firstMonth, lastMonth } = view.summary;
   const paginated = lastMonth - firstMonth >= monthsPerPage;
-  breakdownEmpty.hidden = months.size > 0;
-  breakdownScroll.hidden = months.size === 0;
-  breakdownScroll.classList.toggle("paginated", paginated);
-  breakdownScroll.tabIndex = paginated ? 0 : -1;
-  breakdownPages.hidden = !paginated;
+  view.empty.hidden = months.size > 0;
+  view.scroll.hidden = months.size === 0;
+  view.scroll.classList.toggle("paginated", paginated);
+  view.scroll.tabIndex = paginated ? 0 : -1;
+  view.pages.hidden = !paginated;
   if (!months.size) {
-    breakdownRows.replaceChildren();
+    view.rows.replaceChildren();
     return;
   }
 
-  const from = firstMonth + breakdownPage * monthsPerPage;
+  const from = firstMonth + view.page * monthsPerPage;
   const through = Math.min(lastMonth, from + monthsPerPage - 1);
   const fragment = document.createDocumentFragment();
   const date = new Date(0);
@@ -142,7 +175,7 @@ function renderBreakdown() {
     monthLabel.className = "breakdown-month";
     monthLabel.textContent = formatMonth.format(date);
     heading.append(monthLabel);
-    for (const label of [copy.cumulative, copy.cumulativeTax]) {
+    for (const label of [copy.cumulative, copy.cumulativeTax, copy.cumulativeBalance]) {
       const cumulativeLabel = document.createElement("span");
       cumulativeLabel.className = "breakdown-cumulative-label";
       cumulativeLabel.setAttribute("aria-hidden", "true");
@@ -150,7 +183,9 @@ function renderBreakdown() {
       heading.append(cumulativeLabel);
     }
     row.append(heading);
-    for (const field of ["contribution", "interest", "cumulativeContribution", "cumulativeInterest", "cumulativeTax"]) {
+    for (const field of [
+      "contribution", "interest", "cumulativeContribution", "cumulativeInterest", "cumulativeTax", "cumulativeBalance",
+    ]) {
       const cell = row.insertCell();
       cell.setAttribute("role", "cell");
       if (field.startsWith("cumulative")) cell.className = "cumulative-amount";
@@ -158,34 +193,40 @@ function renderBreakdown() {
     }
     fragment.append(row);
   }
-  breakdownRows.replaceChildren(fragment);
+  view.rows.replaceChildren(fragment);
   if (paginated) {
-    breakdownPrevious.disabled = from === firstMonth;
-    breakdownNext.disabled = through === lastMonth;
-    breakdownPageLabel.textContent = breakdownRows.firstElementChild.querySelector(".breakdown-month").textContent
-      + " – " + breakdownRows.lastElementChild.querySelector(".breakdown-month").textContent;
+    view.previous.disabled = from === firstMonth;
+    view.next.disabled = through === lastMonth;
+    view.pageLabel.textContent = view.rows.firstElementChild.querySelector(".breakdown-month").textContent
+      + " – " + view.rows.lastElementChild.querySelector(".breakdown-month").textContent;
   }
 }
 
-function queueBreakdown() {
-  if (breakdownQueued) return;
-  breakdownQueued = true;
+function updateBreakdown(view, accounts) {
+  const updated = summarizeMonths(accounts);
+  if (updated.firstMonth !== view.summary?.firstMonth || updated.lastMonth !== view.summary?.lastMonth) {
+    view.page = 0;
+    view.scroll.scrollTop = 0;
+  }
+  view.summary = updated;
+  renderBreakdown(view);
+}
+
+function queueCombinedBreakdown() {
+  if (combinedBreakdownQueued) return;
+  combinedBreakdownQueued = true;
   queueMicrotask(() => {
-    breakdownQueued = false;
-    const updated = summarizeMonths(Array.from(rows.rows, row => estimates.get(row)));
-    if (updated.firstMonth !== breakdown?.firstMonth || updated.lastMonth !== breakdown?.lastMonth) {
-      breakdownPage = 0;
-      breakdownScroll.scrollTop = 0;
-    }
-    breakdown = updated;
-    renderBreakdown();
+    combinedBreakdownQueued = false;
+    updateBreakdown(combinedBreakdown, accountRows().map(row => estimates.get(row)));
   });
 }
 
 function updateRow(row) {
   const result = calculateAccount(readAccount(row), copy.errors);
   estimates.set(row, result);
-  queueBreakdown();
+  const detail = accountDetails.get(row);
+  if (!detail.row.hidden) updateBreakdown(detail.breakdown, [result]);
+  queueCombinedBreakdown();
   const { duration, errors } = result;
   row.querySelector('[data-result="duration"]').textContent = duration ? formatDuration(duration) : "—";
   for (const output of row.querySelectorAll("output[data-result]")) {
@@ -206,8 +247,14 @@ function updateRow(row) {
   }
 }
 
-function appendAccount(saved = {}) {
-  const row = template.content.firstElementChild.cloneNode(true);
+function appendAccount(saved = {}, index = accountRows().length) {
+  const content = template.content.cloneNode(true);
+  const [row, detail] = content.children;
+  const panel = detail.querySelector(".breakdown");
+  panel.id = "account-breakdown-" + ++nextAccountId;
+  panel.firstElementChild.id = panel.id + "-title";
+  row.querySelector(".account-toggle").setAttribute("aria-controls", panel.id);
+  accountDetails.set(row, { row: detail, panel });
   for (const field of row.querySelectorAll("[name]")) {
     const value = saved?.[field.name];
     if (typeof value !== "string") continue;
@@ -216,11 +263,23 @@ function appendAccount(saved = {}) {
   }
   formatContribution(row.querySelector('[name="contribution"]'));
   committedAccounts.set(row, readAccount(row));
-  rows.append(row);
-  labelRow(row, row.sectionRowIndex);
+  rows.append(content);
+  labelRow(row, index);
   updateRow(row);
   emptyState.hidden = true;
   return row;
+}
+
+function toggleAccountBreakdown(button) {
+  const row = button.closest(".account-row");
+  const detail = accountDetails.get(row);
+  const opening = detail.row.hidden;
+  if (opening) {
+    detail.breakdown ??= createBreakdown(detail.panel, detail.panel.id);
+    updateBreakdown(detail.breakdown, [estimates.get(row)]);
+  }
+  detail.row.hidden = !opening;
+  button.setAttribute("aria-expanded", String(opening));
 }
 
 // Blurring a field can expand its error text and move the control being pressed.
@@ -239,14 +298,23 @@ addButton.addEventListener("click", () => {
 });
 
 rows.addEventListener("click", event => {
+  const toggle = event.target.closest(".account-toggle");
+  if (toggle) {
+    toggleAccountBreakdown(toggle);
+    return;
+  }
   const remove = event.target.closest(".remove-account");
   if (!remove) return;
-  const row = remove.closest("tr");
-  const next = row.nextElementSibling || row.previousElementSibling;
+  const row = remove.closest(".account-row");
+  const accounts = accountRows();
+  const index = accounts.indexOf(row);
+  const next = accounts[index + 1] || accounts[index - 1];
+  accountDetails.get(row).row.remove();
   row.remove();
-  Array.from(rows.rows).forEach(labelRow);
-  queueBreakdown();
-  emptyState.hidden = rows.rows.length > 0;
+  accounts.splice(index, 1);
+  accounts.forEach(labelRow);
+  queueCombinedBreakdown();
+  emptyState.hidden = accounts.length > 0;
   (next?.querySelector("input") || addButton).focus();
   saveAccounts();
 });
@@ -290,17 +358,6 @@ window.addEventListener("pagehide", () => {
   }
 });
 
-breakdownPrevious.addEventListener("click", () => {
-  breakdownPage -= 1;
-  breakdownScroll.scrollTop = 0;
-  renderBreakdown();
-});
-breakdownNext.addEventListener("click", () => {
-  breakdownPage += 1;
-  breakdownScroll.scrollTop = 0;
-  renderBreakdown();
-});
-
 function applyBrowserLanguage() {
   const language = browserLanguage(navigator);
   if (copy === messages[language]) return;
@@ -309,15 +366,15 @@ function applyBrowserLanguage() {
   formatMonth = new Intl.DateTimeFormat(language, { year: "numeric", month: "short", timeZone: "UTC" });
   localizeDocument(document, language);
   showStorageState(storageState);
-  Array.from(rows.rows).forEach((row, index) => {
+  accountRows().forEach((row, index) => {
     labelRow(row, index);
     updateRow(row);
   });
-  queueBreakdown();
+  queueCombinedBreakdown();
 }
 
 applyBrowserLanguage();
 window.addEventListener("languagechange", applyBrowserLanguage);
 const saved = loadAccounts();
 saved.forEach(appendAccount);
-emptyState.hidden = rows.rows.length > 0;
+emptyState.hidden = accountRows().length > 0;

@@ -148,11 +148,12 @@ test("the breakdown combines a lump sum with monthly deposits through partial ma
   assert.equal(totalInterest, 1521n);
 });
 
-test("cumulative tax combines accounts with different tax rates", () => {
+test("cumulative tax and balances combine accounts with different tax rates", () => {
   const monthly = estimate({ taxRate: "15.4" });
   const lumpSum = estimate({ depositType: "lumpSum", startDate: "2026-02-01", taxRate: "25" });
   const { months, totalTax } = summarizeMonths([monthly, lumpSum]);
   assert.deepEqual(Array.from(months.values(), month => month.cumulativeTax), [154n, 714n, 1433n, 1433n]);
+  assert.deepEqual(Array.from(months.values(), month => month.cumulativeBalance), [100846n, 303296n, 406618n, 406618n]);
   assert.equal(totalTax, 1433n);
 });
 
@@ -166,18 +167,18 @@ test("cumulative amounts combine overlapping accounts and carry through inactive
   assert.equal(lastMonth, 2026 * 12 + 5);
   assert.deepEqual(months.get(firstMonth + 2), {
     contribution: 100007n, interest: 3030n, tax: 0n,
-    cumulativeContribution: 300007n, cumulativeInterest: 6040n, cumulativeTax: 0n,
+    cumulativeContribution: 300007n, cumulativeInterest: 6040n, cumulativeTax: 0n, cumulativeBalance: 306047n,
   });
   // April is the first account's maturity month and May falls between accounts.
   for (const month of [firstMonth + 3, firstMonth + 4]) {
     assert.deepEqual(months.get(month), {
       contribution: 0n, interest: 0n, tax: 0n,
-      cumulativeContribution: 300007n, cumulativeInterest: 6040n, cumulativeTax: 0n,
+      cumulativeContribution: 300007n, cumulativeInterest: 6040n, cumulativeTax: 0n, cumulativeBalance: 306047n,
     });
   }
   assert.deepEqual(months.get(lastMonth), {
     contribution: 3n, interest: 0n, tax: 0n,
-    cumulativeContribution: totalContribution, cumulativeInterest: totalInterest, cumulativeTax: 0n,
+    cumulativeContribution: totalContribution, cumulativeInterest: totalInterest, cumulativeTax: 0n, cumulativeBalance: 306050n,
   });
   assert.equal(totalContribution, 300010n);
   assert.equal(totalInterest, 6040n);

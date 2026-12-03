@@ -83,12 +83,14 @@
       <table role="table">
         <caption class="sr-only" data-i18n="caption">Savings account inputs and estimated maturity payouts in Korean won</caption>
         <colgroup>
+          <col class="toggle-col">
           <col class="date-col"><col class="date-col"><col class="duration-col">
           <col class="deposit-type-col"><col class="deposit-col"><col class="rate-col" span="2"><col class="method-col">
-          <col class="component-col" span="2"><col class="total-col">
+          <col class="component-col" span="2"><col>
         </colgroup>
         <thead role="rowgroup">
           <tr role="row">
+            <th scope="col"><span class="sr-only" data-i18n="breakdown">Monthly breakdown</span></th>
             <th scope="col" data-i18n="startDate">Start date</th>
             <th scope="col" data-i18n="endDate">End date</th>
             <th scope="col" data-i18n="duration">Duration</th>
@@ -104,40 +106,47 @@
         </thead>
         <tbody id="account-rows" role="rowgroup"></tbody>
         <tbody id="empty-state" role="rowgroup" hidden>
-          <tr role="row"><td role="cell" colspan="11" data-i18n="empty">No accounts yet. Add an account to start an estimate.</td></tr>
+          <tr role="row"><td role="cell" colspan="12" data-i18n="empty">No accounts yet. Add an account to start an estimate.</td></tr>
         </tbody>
       </table>
       <p id="storage-status" class="notice" role="status"></p>
     </section>
 
-    <section class="breakdown">
+    <section class="breakdown" id="combined-breakdown">
       <h2 id="breakdown-title" data-i18n="breakdown">Monthly breakdown</h2>
-      <p id="breakdown-empty" class="notice" data-i18n="breakdownEmpty">Complete an account estimate to see its monthly contributions, interest, and cumulative tax.</p>
-      <div id="breakdown-scroll" role="region" aria-labelledby="breakdown-title" hidden>
-        <table role="table">
-          <thead role="rowgroup">
-            <tr role="row">
-              <th scope="col" role="columnheader" data-i18n="month">Month</th>
-              <th scope="col" role="columnheader" data-i18n="monthlyContribution">Deposits</th>
-              <th scope="col" role="columnheader" data-i18n="monthlyInterest">Net interest</th>
-              <th scope="col" role="columnheader" class="cumulative-amount" data-i18n="cumulativeContribution">Deposits to date</th>
-              <th scope="col" role="columnheader" class="cumulative-amount" data-i18n="cumulativeInterest">Net interest to date</th>
-              <th scope="col" role="columnheader" class="cumulative-amount" data-i18n="cumulativeTax">Tax to date</th>
-            </tr>
-          </thead>
-          <tbody id="breakdown-rows" role="rowgroup"></tbody>
-        </table>
-      </div>
-      <nav id="breakdown-pages" data-i18n="breakdownPages" data-i18n-attr="aria-label" aria-label="Monthly breakdown pages" hidden>
-        <button id="breakdown-previous" type="button" data-i18n="previousMonths">Previous months</button>
-        <span id="breakdown-page" aria-live="polite"></span>
-        <button id="breakdown-next" type="button" data-i18n="nextMonths">Next months</button>
-      </nav>
     </section>
   </main>
 
+  <template id="breakdown-template">
+    <p id="breakdown-empty" class="notice" data-i18n="breakdownEmpty">Complete an account estimate to see its monthly contributions, interest, and cumulative tax.</p>
+    <div id="breakdown-scroll" class="breakdown-scroll" role="region" hidden>
+      <table role="table">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader" data-i18n="month">Month</th>
+            <th scope="col" role="columnheader" data-i18n="monthlyContribution">Deposits</th>
+            <th scope="col" role="columnheader" data-i18n="monthlyInterest">Net interest</th>
+            <th scope="col" role="columnheader" class="cumulative-amount" data-i18n="cumulativeContribution">Deposits to date</th>
+            <th scope="col" role="columnheader" class="cumulative-amount" data-i18n="cumulativeInterest">Net interest to date</th>
+            <th scope="col" role="columnheader" class="cumulative-amount" data-i18n="cumulativeTax">Tax to date</th>
+            <th scope="col" role="columnheader" class="cumulative-amount" data-i18n="cumulativeBalance">Net balance</th>
+          </tr>
+        </thead>
+        <tbody id="breakdown-rows" role="rowgroup"></tbody>
+      </table>
+    </div>
+    <nav id="breakdown-pages" class="breakdown-pages" data-i18n="breakdownPages" data-i18n-attr="aria-label" aria-label="Monthly breakdown pages" hidden>
+      <button id="breakdown-previous" type="button" data-i18n="previousMonths">Previous months</button>
+      <span id="breakdown-page" aria-live="polite"></span>
+      <button id="breakdown-next" type="button" data-i18n="nextMonths">Next months</button>
+    </nav>
+  </template>
+
   <template id="account-template">
-    <tr role="row">
+    <tr class="account-row" role="row">
+      <td class="account-toggle-cell" role="cell">
+        <button class="account-toggle" type="button" aria-expanded="false"></button>
+      </td>
       <td role="cell">
         <label>
           <span class="cell-label" data-i18n="startDate">Start date</span>
@@ -229,6 +238,13 @@
           <button class="remove-account" type="button"><span aria-hidden="true">×</span></button>
         </div>
         <small class="field-error" data-result="error" hidden></small>
+      </td>
+    </tr>
+    <tr class="account-details" role="row" hidden>
+      <td role="cell" colspan="12">
+        <section class="breakdown">
+          <h3 data-i18n="breakdown">Monthly breakdown</h3>
+        </section>
       </td>
     </tr>
   </template>
