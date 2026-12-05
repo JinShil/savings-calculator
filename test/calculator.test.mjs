@@ -31,6 +31,7 @@ test("totals add rounded amounts and preserve large whole-won sums", () => {
 test("lump sum principal uses the entered deposit amount", () => {
   const principal = { totalContribution: 100000, errors: {} };
   assert.deepEqual(calculateLumpSum({ contribution: "100,000" }), principal);
+  assert.deepEqual(calculateLumpSum({ contribution: "100,000", rate: "3.75" }), principal);
   assert.deepEqual(calculateLumpSum({ contribution: "100,000", taxRate: "101" }), principal);
   assert.equal(calculateLumpSum({ contribution: "0" }).totalContribution, 0);
 

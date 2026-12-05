@@ -108,13 +108,17 @@ function saveField(field) {
   saveAccounts();
 }
 
+function affectsEstimate({ depositType }, { name }) {
+  return depositType === "lumpSum" ? name === "contribution" : name !== "name";
+}
+
 function finishEdit(section, field, cancel = false) {
   if (edit?.field !== field) return;
   if (cancel) field.value = edit.original;
   else field.dataset.visited = "true";
   edit = null;
   if (field.name === "contribution") formatContribution(field);
-  if (field.name !== "name") updateRow(section, field.closest("tr"));
+  if (affectsEstimate(section, field)) updateRow(section, field.closest("tr"));
   saveField(field);
 }
 
@@ -122,8 +126,10 @@ function labelRow(row, index) {
   const number = index + 1;
   const { depositType } = committedAccounts.get(row);
   for (const field of row.querySelectorAll("[name]")) {
-    const label = copy[fieldLabels[field.name] || field.name];
-    field.setAttribute("aria-label", copy.fieldLabel(label, number));
+    const label = depositType === "lumpSum" && field.name === "rate"
+      ? "lumpSumRateLabel"
+      : fieldLabels[field.name] || field.name;
+    field.setAttribute("aria-label", copy.fieldLabel(copy[label], number));
     const feedback = field.closest("td").querySelector(".field-error");
     if (feedback) {
       feedback.id = depositType + "-" + field.name + "-error-" + number;
@@ -147,7 +153,7 @@ function updateRow(section, row) {
   const input = readAccount(row);
   const { depositType } = committedAccounts.get(row);
   const result = depositType === "lumpSum"
-    ? calculateLumpSum(input, copy.errors)
+    ? calculateLumpSum({ contribution: input.contribution }, copy.errors)
     : calculateAccount(input, copy.errors, { asOfDay });
   const { duration, errors } = result;
   if (depositType === "monthly") {
@@ -233,7 +239,7 @@ for (const section of accountSections) {
 
   rows.addEventListener("input", ({ target }) => {
     if (!target.name) return;
-    if (target.name !== "name") updateRow(section, target.closest("tr"));
+    if (affectsEstimate(section, target)) updateRow(section, target.closest("tr"));
     // Native choices and autofill can complete without the field losing focus.
     if (target instanceof HTMLSelectElement || edit?.field !== target) saveField(target);
   });

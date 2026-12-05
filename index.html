@@ -141,20 +141,21 @@
         <button class="add-account" type="button" aria-describedby="lump-sum-title"><span aria-hidden="true">+</span> <span data-i18n="addAccount">Add account</span></button>
       </header>
       <table role="table">
-        <caption class="sr-only" data-i18n="lumpSumCaption">Lump sum deposits and principal amounts in Korean won</caption>
+        <caption class="sr-only" data-i18n="lumpSumCaption">Lump sum deposits, interest rates, and principal amounts in Korean won</caption>
         <colgroup>
-          <col class="name-col"><col class="deposit-col"><col>
+          <col class="name-col"><col class="deposit-col"><col class="rate-col"><col>
         </colgroup>
         <thead role="rowgroup">
           <tr role="row">
             <th scope="col" data-i18n="name">Name</th>
             <th scope="col" data-i18n="contribution">Deposit</th>
+            <th scope="col" data-i18n="lumpSumRate">Interest rate</th>
             <th scope="col" class="account-total-cell" data-i18n="totalContribution">Principal</th>
           </tr>
         </thead>
         <tbody class="account-rows" id="lump-sum-rows" role="rowgroup"></tbody>
         <tbody class="empty-state" role="rowgroup" hidden>
-          <tr role="row"><td role="cell" colspan="3" data-i18n="empty">No accounts yet.</td></tr>
+          <tr role="row"><td role="cell" colspan="4" data-i18n="empty">No accounts yet.</td></tr>
         </tbody>
         <tfoot role="rowgroup">
           <tr class="account-totals" role="row">
@@ -163,6 +164,7 @@
               <span class="cell-label" aria-hidden="true" data-i18n="contribution">Deposit</span>
               <span class="result" data-total="contribution">—</span>
             </td>
+            <td class="totals-spacer" role="cell"></td>
             <td class="account-total-cell" role="cell">
               <span class="cell-label" aria-hidden="true" data-i18n="totalContribution">Principal</span>
               <span class="result" data-total="totalContribution">—</span>
@@ -282,6 +284,15 @@
           </span>
         </label>
         <small class="field-error" hidden></small>
+      </td>
+      <td role="cell">
+        <label>
+          <span class="cell-label" data-i18n="lumpSumRate">Interest rate</span>
+          <span class="unit-field">
+            <input name="rate" type="number" inputmode="decimal" step="any" value="0">
+            <span aria-hidden="true">%</span>
+          </span>
+        </label>
       </td>
       <td role="cell" class="account-total-cell">
         <span class="cell-label" aria-hidden="true" data-i18n="totalContribution">Principal</span>
