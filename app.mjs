@@ -140,8 +140,14 @@ function labelRow(row, index) {
     output.setAttribute("aria-label", copy.fieldLabel(copy[output.dataset.result], number));
   }
   const remove = row.querySelector(".remove-account");
-  remove.title = copy.removeAccount(number);
-  remove.setAttribute("aria-label", remove.title);
+  const up = row.querySelector('[data-move="up"]');
+  const down = row.querySelector('[data-move="down"]');
+  up.disabled = !row.previousElementSibling;
+  down.disabled = !row.nextElementSibling;
+  for (const [button, label] of [[remove, copy.removeAccount], [up, copy.moveAccountUp], [down, copy.moveAccountDown]]) {
+    button.title = label(number);
+    button.setAttribute("aria-label", button.title);
+  }
 }
 
 function showFeedback(element, message) {
@@ -198,7 +204,9 @@ function appendAccount(section, saved = {}) {
   const previousFields = depositType === "lumpSum" ? saved : {};
   committedAccounts.set(row, { ...previousFields, ...readAccount(row), depositType });
   rows.append(row);
-  labelRow(row, rows.childElementCount - 1);
+  const index = rows.childElementCount - 1;
+  if (row.previousElementSibling) labelRow(row.previousElementSibling, index - 1);
+  labelRow(row, index);
   updateRow(section, row);
   emptyState.hidden = true;
   return row;
@@ -218,6 +226,21 @@ for (const section of accountSections) {
   const { rows, addButton, emptyState } = section;
   addButton.addEventListener("click", () => {
     appendAccount(section).querySelector("input").focus();
+    saveAccounts();
+  });
+
+  rows.addEventListener("click", event => {
+    const move = event.target.closest(".move-account");
+    if (!move || move.disabled) return;
+    const row = move.closest(".account-row");
+    const movingUp = move.dataset.move === "up";
+    const adjacent = movingUp ? row.previousElementSibling : row.nextElementSibling;
+    if (!adjacent) return;
+
+    rows.insertBefore(row, movingUp ? adjacent : adjacent.nextElementSibling);
+    accountRows(section).forEach(labelRow);
+    const nextButton = move.disabled ? row.querySelector(".move-account:enabled") : move;
+    nextButton.focus();
     saveAccounts();
   });
 

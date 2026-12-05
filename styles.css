@@ -10,8 +10,9 @@
   --error: #a3312b;
   --line: #d7e1db;
   --spacing: 5px;
-  --field-height: 2.5rem;
+  --add-button-height: 2.5rem;
   --row-button-size: 2rem;
+  --row-actions-width: calc(3 * var(--row-button-size) + 2 * var(--spacing));
 }
 
 * { box-sizing: border-box; }
@@ -74,7 +75,7 @@ h1 {
   align-items: center;
   justify-content: center;
   gap: var(--spacing);
-  min-height: var(--field-height);
+  min-height: var(--add-button-height);
   padding: var(--spacing);
   border: 1px solid var(--accent);
   border-radius: .55rem;
@@ -97,7 +98,7 @@ table { width: 100%; border-spacing: 0; table-layout: fixed; }
 #lump-sum-accounts .rate-col { width: 14%; }
 th, td { text-align: start; padding: var(--spacing); }
 th.account-total-cell, .account-totals .account-total-cell {
-  padding-inline-end: calc(var(--row-button-size) + 2 * var(--spacing));
+  padding-inline-end: calc(var(--row-actions-width) + 2 * var(--spacing));
 }
 th.account-total-cell {
   background: #e3efe7;
@@ -117,22 +118,24 @@ td > label, .select-field { display: block; }
 input, select, .unit-field {
   width: 100%;
   min-width: 0;
-  min-height: var(--field-height);
+  padding: var(--spacing);
   border: 1px solid #afc1ba;
   border-radius: .45rem;
   background: #fff;
   color: #243c35;
   font-size: .9375rem;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
-input, select { padding: var(--spacing); }
 input[type="date"] { display: block; }
+input[type="date"]::-webkit-datetime-edit-fields-wrapper,
+input[type="date"]::-webkit-calendar-picker-indicator { padding-block: 0; }
 input[type="number"] { appearance: textfield; }
 input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { appearance: none; margin: 0; }
 input::placeholder { color: #75857e; }
-.unit-field { display: flex; align-items: center; gap: var(--spacing); padding-inline: var(--spacing); }
+.unit-field { display: flex; align-items: center; gap: var(--spacing); }
 .unit-field span { color: var(--muted); }
-.unit-field input { flex: 1; min-height: calc(var(--field-height) - 2px); border: 0; padding-inline: 0; text-align: end; }
+.unit-field input { flex: 1; border: 0; padding: 0; text-align: end; }
 .select-field { position: relative; --chevron-size: .43rem; }
 .select-field select { appearance: none; padding-inline-end: calc(var(--chevron-size) + 2 * var(--spacing)); }
 .select-field::after {
@@ -141,10 +144,10 @@ input::placeholder { color: #75857e; }
   height: var(--chevron-size);
   border: solid currentColor;
   border-width: 0 .12rem .12rem 0;
-  transform: rotate(45deg);
+  transform: translateY(-50%) rotate(45deg);
   position: absolute;
   inset-inline-end: var(--spacing);
-  top: 39%;
+  top: 50%;
   pointer-events: none;
   color: #456557;
 }
@@ -154,14 +157,15 @@ input[aria-invalid="true"], .unit-field:has([aria-invalid="true"]) { border-colo
 .field-error { display: block; margin-top: var(--spacing); color: var(--error); font-size: .875rem; line-height: 1.4; overflow-wrap: anywhere; }
 .result { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .component-cell { text-align: end; }
-.component { display: grid; align-content: center; min-height: var(--field-height); }
-.duration, .account-total { display: flex; align-items: center; min-height: var(--field-height); }
+.component, .duration { padding-block: var(--spacing); }
+.component { display: block; }
+.duration, .account-total { display: flex; align-items: center; }
 .duration { font-size: .9375rem; }
 .account-total-cell { background: #f5f9f6; }
 .account-total { justify-content: flex-end; gap: var(--spacing); }
 .account-total output { min-width: 0; color: #124f3f; font-size: 1.0625rem; font-weight: 700; text-align: end; }
-.remove-account {
-  flex: none;
+.row-actions { display: flex; flex: none; gap: var(--spacing); }
+.row-actions button {
   width: var(--row-button-size);
   height: var(--row-button-size);
   border: 0;
@@ -172,6 +176,8 @@ input[aria-invalid="true"], .unit-field:has([aria-invalid="true"]) { border-colo
   line-height: 1;
 }
 .remove-account:hover { color: #8d302a; background: #fbefed; }
+.move-account:enabled:hover { color: var(--accent); background: #e3efe7; }
+.move-account:disabled { opacity: .35; cursor: default; }
 .notice:not(:empty) { padding: var(--spacing); color: var(--muted); font-size: .875rem; line-height: 1.4; }
 .empty-state td { color: var(--muted); }
 .account-totals { background: #eef4f1; }
@@ -241,12 +247,17 @@ input[aria-invalid="true"], .unit-field:has([aria-invalid="true"]) { border-colo
   }
   .account-totals > th { grid-column: 1 / -1; }
   .account-totals > .totals-spacer { display: none; }
-  input, select { font-size: 1rem; }
+  input, select, .unit-field { font-size: 1rem; }
 }
 @media (72rem <= width < 96rem) {
   #monthly-accounts .account-row { grid-template-columns: 1.2fr 1.2fr 1.2fr .7fr 1fr .8fr .8fr 1.2fr; }
   #monthly-accounts .component-cell { grid-column: span 2; }
   #monthly-accounts .account-total-cell { grid-column: span 4; }
+}
+@media (40rem <= width < 96rem) {
+  #lump-sum-accounts .account-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(calc(var(--row-actions-width) + 2 * var(--spacing)), 1fr);
+  }
 }
 @media (40rem <= width < 72rem) {
   #monthly-accounts .account-name-cell { grid-column: 1 / -1; }
@@ -269,5 +280,5 @@ input[aria-invalid="true"], .unit-field:has([aria-invalid="true"]) { border-colo
   .account-row { grid-template-columns: minmax(0, 1fr); }
 }
 @media (pointer: coarse) {
-  :root { --field-height: 2.75rem; --row-button-size: 2.75rem; }
+  :root { --add-button-height: 2.75rem; --row-button-size: 2.75rem; }
 }

@@ -260,7 +260,11 @@
         <span class="cell-label" aria-hidden="true" data-i18n="total">Payout</span>
         <div class="account-total">
           <output class="result" data-result="total">—</output>
-          <button class="remove-account" type="button"><span aria-hidden="true">×</span></button>
+          <div class="row-actions">
+            <button class="remove-account" type="button"><span aria-hidden="true">×</span></button>
+            <button class="move-account" type="button" data-move="up"><span aria-hidden="true">↑</span></button>
+            <button class="move-account" type="button" data-move="down"><span aria-hidden="true">↓</span></button>
+          </div>
         </div>
         <small class="field-error" data-result="error" hidden></small>
       </td>
@@ -298,7 +302,11 @@
         <span class="cell-label" aria-hidden="true" data-i18n="totalContribution">Principal</span>
         <div class="account-total">
           <output class="result" data-result="totalContribution">—</output>
-          <button class="remove-account" type="button"><span aria-hidden="true">×</span></button>
+          <div class="row-actions">
+            <button class="remove-account" type="button"><span aria-hidden="true">×</span></button>
+            <button class="move-account" type="button" data-move="up"><span aria-hidden="true">↑</span></button>
+            <button class="move-account" type="button" data-move="down"><span aria-hidden="true">↓</span></button>
+          </div>
         </div>
       </td>
     </tr>

@@ -35,6 +35,8 @@ export const messages = {
     taxRateLabel: "Interest tax rate in percent",
     fieldLabel: (label, number) => label + ", account " + number,
     removeAccount: number => "Remove account " + number,
+    moveAccountUp: number => "Move account " + number + " up",
+    moveAccountDown: number => "Move account " + number + " down",
     errors: {
       startDate: "Enter a valid start date.",
       endDate: "Enter a valid end date.",
@@ -83,6 +85,8 @@ export const messages = {
     taxRateLabel: "이자 세율(%)",
     fieldLabel: (label, number) => number + "번 계좌 " + label,
     removeAccount: number => number + "번 계좌 삭제",
+    moveAccountUp: number => number + "번 계좌 위로 이동",
+    moveAccountDown: number => number + "번 계좌 아래로 이동",
     errors: {
       startDate: "가입일을 올바르게 입력해 주세요.",
       endDate: "만기일을 올바르게 입력해 주세요.",
